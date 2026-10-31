@@ -108,6 +108,11 @@
   .cover-points span{
     font-family:"SF Mono",Menlo,monospace;font-size:8pt;color:#e08a68;
   }
+  .cover .ai-note{
+    margin-top:7mm;max-width:128mm;padding-left:4mm;
+    border-left:2px solid rgba(224,138,104,.55);
+    font-size:8.2pt;line-height:1.65;color:#a89f91;
+  }
   .cover .meta{
     position:absolute;left:20mm;right:20mm;bottom:18mm;
     display:flex;justify-content:space-between;align-items:flex-end;
@@ -262,7 +267,7 @@
 
 <!-- ================= COVER ================= -->
 <section class="cover">
-  <div class="eyebrow">Anthropic · Official Guidance · 2026</div>
+  <div class="eyebrow">AI-generated · Unofficial summary · 2026</div>
   <h1>Claude Code<br>最佳实践
     <span>从“管理上下文”到“补齐信息与确定性约束”</span>
   </h1>
@@ -273,10 +278,11 @@
     <div><span>02</span>只写它读代码读不到的信息</div>
     <div><span>03</span>零例外的规则交给 hooks 与权限</div>
   </div>
+  <p class="ai-note">AI 创作声明：本文件由 AI 创作，内容基于 Anthropic 公开资料。可能过时、遗漏或有误，具体行为请以官方文档为准。</p>
   <div class="meta">
     <div><b>整理日期</b>2026-11-01</div>
     <div><b>适用版本</b>Claude Code 2026 系列</div>
-    <div><b>文档性质</b>官方资料精要 · 非官方翻译</div>
+    <div><b>文档性质</b>AI 创作 · 非官方整理</div>
   </div>
 </section>
 
@@ -840,7 +846,7 @@ and report only the gaps that affect correctness. Skip style.</code></pre>
       <h2>来源</h2>
     </div>
   </div>
-  <p class="lede">以下均为 Anthropic 官方资料，访问日期 2026-11-01。本文是精要整理，不是官方译本；具体行为以官方文档为准。</p>
+  <p class="lede">以下均为 Anthropic 官方资料，访问日期 2026-11-01。本文是 <strong>AI 创作</strong>的精要整理，不是官方译本；具体行为以官方文档为准。</p>
   <ol class="sources">
     <li>Best practices for Claude Code — 官方文档<br><a href="https://code.claude.com/docs/en/best-practices">https://code.claude.com/docs/en/best-practices</a></li>
     <li>Steering Claude Code: when to use CLAUDE.md, skills, hooks, rules, subagents and more — 官方博客<br><a href="https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more">https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more</a></li>
@@ -876,7 +882,8 @@ and report only the gaps that affect correctness. Skip style.</code></pre>
 
   <div class="endnote">
     <strong>Claude Code 最佳实践 · 2026</strong><br>
-    整理自 Anthropic 官方公开资料 · 2026-11-01 · 本文不包含任何凭证或私有配置信息
+    <strong>AI 创作声明：</strong>本文件由 AI 创作 · 2026-11-01 · 不包含任何凭证或私有配置信息<br>
+    内容基于 Anthropic 公开资料；具体行为以官方文档为准。
   </div>
 </section>
 

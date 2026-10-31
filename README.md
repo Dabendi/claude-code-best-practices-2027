@@ -1,8 +1,12 @@
 # Claude Code 最佳实践（2026）
 
-> An unofficial Chinese-language summary of Anthropic's official Claude Code best practices (2026).
+> An unofficial, AI-generated Chinese summary of Anthropic's official Claude Code best practices (2026).
 >
 > 在线仓库：<https://github.com/Dabendi/claude-code-best-practices-2026>
+
+> **AI 创作声明（AI-generated）**
+>
+> 本仓库的文档（PDF、HTML、README）与配套 skill 均由 **AI 创作**。内容基于 Anthropic 公开资料，但可能存在错误、遗漏或过时；使用前请核对官方文档与实际代码。本项目与 Anthropic 没有隶属、赞助或背书关系。
 
 基于 Anthropic 官方文档与官方博客整理的精要、决策框架与落地清单。内容覆盖验证闭环、CLAUDE.md 与 rules、hooks 与权限、skills/subagents、会话引导、无人值守、大代码库，以及官方明确说“已经过时”的旧建议。
 
@@ -10,9 +14,9 @@
 
 | 路径 | 说明 |
 |---|---|
-| `Claude-Code-Best-Practices-2026.pdf` | 16 页排版稿，适合阅读与分享 |
-| `best-practices.html` | PDF 的源文件（HTML + CSS），可修改后重新渲染 |
-| `skill/claude-code-best-practices/` | 配套的 Claude Code skill：审查并改进项目的 harness |
+| `Claude-Code-Best-Practices-2026.pdf` | 16 页 AI 创作排版稿，适合阅读与分享 |
+| `best-practices.html` | AI 创作的 PDF 源文件（HTML + CSS），可修改后重新渲染 |
+| `skill/claude-code-best-practices/` | AI 创作的配套 skill：审查并改进项目的 harness |
 | `LICENSE` | 代码部分：MIT |
 | `LICENSE-CC-BY-4.0.txt` | 文档内容：CC BY 4.0 |
 
@@ -88,10 +92,10 @@ CC BY 4.0 仅覆盖本仓库中的原创整理内容，**不覆盖** Anthropic �
 
 ## 免责声明
 
-- 本文是**独立整理的非官方资料**，与 Anthropic PBC 没有隶属、赞助或背书关系。
+- 本文是**由 AI 创作的非官方整理资料**，与 Anthropic PBC 没有隶属、赞助或背书关系。
+- 文中的命令、配置和行为描述请以官方文档与实际代码为准；官方更新后，本文可能滞后。
 - “Claude”“Claude Code”及相关标识是 Anthropic PBC 的商标；原始文档版权归 Anthropic 所有。
-- 文中的事实、命令和行为描述以官方文档为准；官方更新后，本文可能滞后。
-- 如果你认为某处引用或表述不当，请开 issue，我们会调整或移除。
+- 欢迎通过 issue/PR 指出错误；如果你认为某处引用或表述不当，请开 issue，我们会调整或移除。
 
 ## 来源
 
