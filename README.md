@@ -1,112 +1,127 @@
-# Claude Code 最佳实践（2026）
+# Claude Code Best Practices (2026)
 
-> An unofficial, AI-generated Chinese summary of Anthropic's official Claude Code best practices (2026).
+**English** | [简体中文](README.zh-CN.md)
+
+> An AI-generated, unofficial summary of Anthropic's official Claude Code best practices (2026).
 >
-> 在线仓库：<https://github.com/Dabendi/claude-code-best-practices-2026>
+> Repository: <https://github.com/Dabendi/claude-code-best-practices-2026>
 
-> **AI 创作声明（AI-generated）**
+> **AI-generated disclosure**
 >
-> 本仓库的文档（PDF、HTML、README）与配套 skill 均由 **AI 创作**。内容基于 Anthropic 公开资料，但可能存在错误、遗漏或过时；使用前请核对官方文档与实际代码。本项目与 Anthropic 没有隶属、赞助或背书关系。
+> The documents (PDF, HTML, README) and the bundled skills in this repository were **created by AI**. They are based on Anthropic's public material but may contain errors, omissions, or outdated information. Always verify commands and behavior against the official documentation and your actual code. This project is not affiliated with, sponsored by, or endorsed by Anthropic.
 
-基于 Anthropic 官方文档与官方博客整理的精要、决策框架与落地清单。内容覆盖验证闭环、CLAUDE.md 与 rules、hooks 与权限、skills/subagents、会话引导、无人值守、大代码库，以及官方明确说“已经过时”的旧建议。
+A summary, decision framework, and rollout checklist based on Anthropic's official documentation and blog posts. It covers verification loops, CLAUDE.md and path-scoped rules, hooks and permissions, skills and subagents, session steering, unattended runs, large codebases, and the advice that no longer applies.
 
-## 仓库结构
+## What's inside
 
-| 路径 | 说明 |
+| Path | Description |
 |---|---|
-| `Claude-Code-Best-Practices-2026.pdf` | 16 页 AI 创作排版稿，适合阅读与分享 |
-| `best-practices.html` | AI 创作的 PDF 源文件（HTML + CSS），可修改后重新渲染 |
-| `skill/claude-code-best-practices/` | AI 创作的配套 skill：审查并改进项目的 harness |
-| `LICENSE` | 代码部分：MIT |
-| `LICENSE-CC-BY-4.0.txt` | 文档内容：CC BY 4.0 |
+| `Claude-Code-Best-Practices-2026-en.pdf` | 18-page English edition |
+| `Claude-Code-Best-Practices-2026-zh.pdf` | 16-page Chinese edition |
+| `best-practices-en.html` | HTML source for the English PDF |
+| `best-practices-zh.html` | HTML source for the Chinese PDF |
+| `skill/claude-code-best-practices-en/` | English skill: audit and improve a repository's harness |
+| `skill/claude-code-best-practices/` | Chinese version of the same skill |
+| `scripts/build-pdfs.sh` | Rebuild both PDFs from the HTML sources |
+| `LICENSE` | MIT, for code |
+| `LICENSE-CC-BY-4.0.txt` | CC BY 4.0, for documentation content |
 
-## 使用 PDF
+## Read or download
 
-直接下载或克隆后打开：
+- [English PDF](Claude-Code-Best-Practices-2026-en.pdf)
+- [Chinese PDF](Claude-Code-Best-Practices-2026-zh.pdf)
+
+Or clone and open locally:
 
 ```bash
 git clone https://github.com/Dabendi/claude-code-best-practices-2026.git
-open claude-code-best-practices-2026/Claude-Code-Best-Practices-2026.pdf
+cd claude-code-best-practices-2026
+open Claude-Code-Best-Practices-2026-en.pdf
 ```
 
-## 重新生成 PDF
+## Rebuild the PDFs
 
-依赖 Google Chrome（macOS 路径如下；其他平台替换为对应 Chrome 可执行文件）：
+Both editions are generated from their HTML files with headless Chrome.
 
 ```bash
-cd claude-code-best-practices-2026
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --headless=new --disable-gpu --no-pdf-header-footer \
-  --user-data-dir=/tmp/cc-pdf-profile \
-  --print-to-pdf="Claude-Code-Best-Practices-2026.pdf" \
-  "file://$PWD/best-practices.html"
+./scripts/build-pdfs.sh
 ```
 
-页面为 A4，正文使用 PingFang SC；修改 HTML 后重新执行即可。
+If Chrome is not in the default macOS location, pass it explicitly:
 
-## 安装配套 skill
+```bash
+CHROME=/path/to/chrome ./scripts/build-pdfs.sh
+```
 
-把 `skill/claude-code-best-practices` 复制到个人 skills 目录：
+The Chinese edition uses PingFang SC with Noto Sans CJK fallbacks; the English edition uses the system sans-serif stack.
+
+## Install the skills
+
+The two skills are standalone. Install the language you use — or both:
 
 ```bash
 mkdir -p ~/.claude/skills
-cp -R skill/claude-code-best-practices ~/.claude/skills/
+cp -R skill/claude-code-best-practices-en ~/.claude/skills/
+cp -R skill/claude-code-best-practices ~/.claude/skills/   # optional Chinese edition
 ```
 
-然后在任意仓库中运行：
+Invoke them explicitly:
 
 ```text
+/claude-code-best-practices-en
 /claude-code-best-practices
 ```
 
-它也支持自然语言触发，例如“审查这个项目的 Claude Code 配置”“精简 CLAUDE.md”“加一个 Stop hook”。
+> If you install both, their trigger descriptions overlap. Invoke the one you want by its slash command, or install only one language to keep automatic matching unambiguous.
 
-skill 会：
+Each skill:
 
-1. 用只读脚本收集仓库事实（CLAUDE.md 行数、验证命令、hooks、权限、rules、skills、生成目录等）；
-2. 按 P0/P1/P2 给出最多 7 条高杠杆问题及证据；
-3. 按“验证闭环 → 信息 → 护栏 → 作用域 → 成本”的顺序，在你确认后应用改动；
-4. 用 `jq`、实际命令和 `git diff` 验证结果。
+1. Runs a read-only audit of the repository (CLAUDE.md size, verification commands, hooks, permissions, rules, skills, generated directories).
+2. Reports at most seven high-leverage findings with severity, evidence, and whether the fix is deterministic.
+3. Applies changes in order — verification loop → information → guardrails → scoping → cost — after you confirm them.
+4. Verifies with `jq`, the project's actual commands, and `git diff`.
 
-模式：
+Modes:
 
 ```text
-/claude-code-best-practices quick    # 只审查报告，不改文件
-/claude-code-best-practices apply    # 预授权后连续应用
-/claude-code-best-practices global   # 只看 ~/.claude 的全局配置
+/claude-code-best-practices-en quick    # report only; change nothing
+/claude-code-best-practices-en apply    # apply after pre-authorization
+/claude-code-best-practices-en global   # review ~/.claude configuration only
 ```
 
-## 许可证
+The same modes work for the Chinese skill.
 
-本项目采用分许可：
+## License
 
-- **代码**（HTML/CSS 结构、构建命令、`skill/` 中的脚本与配置模板）：[MIT](LICENSE)
-- **文档内容**（README、PDF、HTML 中的正文）：[CC BY 4.0](LICENSE-CC-BY-4.0.txt)
+This project uses split licensing:
 
-CC BY 4.0 仅覆盖本仓库中的原创整理内容，**不覆盖** Anthropic 原始文档、商标或任何第三方材料。转载或改编时请保留署名、许可证链接，并注明是否修改。
+- **Code** — HTML/CSS structure, the build script, and the scripts/templates in `skill/`: [MIT](LICENSE)
+- **Documentation content** — README, PDFs, and the prose in the HTML files: [CC BY 4.0](LICENSE-CC-BY-4.0.txt)
 
-建议署名：
+CC BY 4.0 covers only the original summary in this repository. It does **not** grant rights to Anthropic's original documentation, trademarks, or any third-party material. When reusing or adapting the content, keep attribution, link to the license, and indicate whether changes were made.
 
-> “Claude Code 最佳实践（2026）” by Jonah Wade, licensed under CC BY 4.0.
+Suggested attribution:
+
+> “Claude Code Best Practices (2026)” by Jonah Wade, licensed under CC BY 4.0.
 > Source: https://github.com/Dabendi/claude-code-best-practices-2026
 
-## 免责声明
+## Disclaimer
 
-- 本文是**由 AI 创作的非官方整理资料**，与 Anthropic PBC 没有隶属、赞助或背书关系。
-- 文中的命令、配置和行为描述请以官方文档与实际代码为准；官方更新后，本文可能滞后。
-- “Claude”“Claude Code”及相关标识是 Anthropic PBC 的商标；原始文档版权归 Anthropic 所有。
-- 欢迎通过 issue/PR 指出错误；如果你认为某处引用或表述不当，请开 issue，我们会调整或移除。
+- This is an **AI-generated, unofficial summary**, not affiliated with Anthropic PBC.
+- Verify commands, configuration, and behavior against the official documentation and your actual code. AI-generated content can be wrong or out of date.
+- “Claude”, “Claude Code”, and related marks are trademarks of Anthropic PBC. The original documentation is copyrighted by Anthropic.
+- Corrections are welcome via issues and pull requests.
 
-## 来源
+## Sources
 
 - [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)
 - [Steering Claude Code: when to use CLAUDE.md, skills, hooks, rules, subagents and more](https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more)
 - [How Claude Code works in large codebases](https://claude.com/blog/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start)
 
-## 贡献
+## Contributing
 
-欢迎提 issue 或 PR 修正事实、补充官方更新。请：
+Issues and pull requests are welcome. Please:
 
-- 注明信息来源和访问日期；
-- 一次 PR 只做一类改动；
-- 不提交任何凭证、token 或私有配置。
+- cite the source and access date;
+- keep one type of change per pull request;
+- never commit credentials, tokens, or private configuration.

@@ -536,7 +536,10 @@ paths:
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "npx prettier --write --ignore-unknown \"$(jq -r '.tool_input.file_path')\"" }
+          {
+            "type": "command",
+            "command": "npx prettier --write --ignore-unknown \"$(jq -r '.tool_input.file_path')\""
+          }
         ]
       }
     ]
