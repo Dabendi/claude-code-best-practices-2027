@@ -45,6 +45,7 @@ Published by the vendor. Customer numbers are self-reported.
 | [April postmortem](https://www.anthropic.com/research/april-23-postmortem) | Apr 2026 | Several changes close together hide the cause |
 | [Bun in Rust](https://bun.com/blog/bun-in-rust.md) | 2026 | A large port with up to 64 agents |
 | [Optiver](https://claude.com/customers/optiver) | Undated | Quality bar before speed |
+| [Spotify interview](https://claude.com/customers/spotify-boris-office-hours) | Undated | Size and setup; published by Anthropic |
 
 ## Independent practice
 
@@ -54,7 +55,6 @@ Published by the vendor. Customer numbers are self-reported.
 | [Ladybird](https://ladybird.org/posts/adopting-rust/) | Feb 2026 | A port with byte-identical output |
 | [Spotify on feedback loops](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3) | Dec 2025 | Checks before a pull request can open |
 | [Spotify talk, reported by InfoQ](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/) | Mar 2026 | The judge was removed; review is the limit |
-| [Spotify interview](https://claude.com/customers/spotify-boris-office-hours) | Undated | Size and setup; published by Anthropic |
 | [Spotify on quality](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity) | Sep 2026 | What higher volume broke |
 | [Bun, reported by InfoQ](https://www.infoq.com/news/2026/09/bun-ai-rewrite-zig-rust-4-months/) and [the critique](https://www.theregister.com/devops/2026/07/14/zig-creator-calls-buns-claude-rust-rewrite-unreviewed-slop/5270743) | Jul–Sep 2026 | The other side of the Bun story |
 | [openvpn-install](https://stanislas.blog/2025/12/claude-code-opus-open-source-maintenance/) | Dec 2025 | Tests first, then the backlog |

@@ -45,6 +45,7 @@
 | [四月事故复盘](https://www.anthropic.com/research/april-23-postmortem) | 2026 年 4 月 | 几个改动挨得太近，会掩盖原因 |
 | [Bun 的 Rust 移植](https://bun.com/blog/bun-in-rust.md) | 2026 年 | 最多 64 个 agent 的大型移植 |
 | [Optiver](https://claude.com/customers/optiver) | 未注明 | 先达到质量标准，再提速 |
+| [Spotify 访谈](https://claude.com/customers/spotify-boris-office-hours) | 未注明 | 规模与配置；由 Anthropic 发布 |
 
 ## 独立实践
 
@@ -54,7 +55,6 @@
 | [Ladybird](https://ladybird.org/posts/adopting-rust/) | 2026 年 2 月 | 输出逐字节一致的移植 |
 | [Spotify 谈反馈循环](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3) | 2025 年 12 月 | 通过检查才能创建 pull request |
 | [InfoQ 对 Spotify 演讲的报道](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/) | 2026 年 3 月 | 评判模型被撤掉，审查成为瓶颈 |
-| [Spotify 访谈](https://claude.com/customers/spotify-boris-office-hours) | 未注明 | 规模与配置；由 Anthropic 发布 |
 | [Spotify 谈质量](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity) | 2026 年 9 月 | 数量上升后出了哪些问题 |
 | [InfoQ 对 Bun 的报道](https://www.infoq.com/news/2026/09/bun-ai-rewrite-zig-rust-4-months/) 和 [批评意见](https://www.theregister.com/devops/2026/07/14/zig-creator-calls-buns-claude-rust-rewrite-unreviewed-slop/5270743) | 2026 年 7–9 月 | Bun 故事的另一面 |
 | [openvpn-install](https://stanislas.blog/2025/12/claude-code-opus-open-source-maintenance/) | 2025 年 12 月 | 先写测试，再清积压 |

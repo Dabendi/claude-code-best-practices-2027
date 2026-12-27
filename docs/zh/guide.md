@@ -103,7 +103,7 @@ Claude 觉得活干完了就会停。如果有一条命令能给出通过或失�
 
 1. **和真实的东西对比**：旧系统、录下来的流量，或一个参考实现。
 2. **把应用跑起来。** `/verify` 会让 Claude 构建、使用应用并查看结果。
-3. **保护检查本身。** 一个改动不应该能修改用来评判它的测试脚本、CI 文件或审查规则。（**Anthropic**：[验证方法](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)）。把这些文件放进 CODEOWNERS。
+3. **保护检查本身。** 一个改动不应该能修改用来评判它的测试脚本、CI 文件或审查规则（**Anthropic**：[验证方法](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)）。把这些文件放进 CODEOWNERS。
 4. **检验这个检查。** 故意弄坏一处，确认它会失败。
 5. **失败三轮就停。** 换人介入，不要试第四次。
 
@@ -237,7 +237,7 @@ hook 出错时默认**放行**。如果负责把关的 hook 崩溃、超时或�
 
 逐条手动批准，没有想象中那么可靠。一项研究请了 1,053 名付费测试者，他们只发现了 13.6% 的预埋危险命令，自动模式则拦下 89%（**Anthropic**：[自动模式研究](https://claude.com/resources/articles/auto-mode-default-in-claude-code)；测试者面对的不是自己的代码）。把注意力留给方案和 diff 更值得。
 
-自动模式也会漏。有一份报告说，Claude 用临时的 `HOME` 做测试，切换回真实的主目录之后，又执行 `rm -rf "$HOME"` 做清理，删掉了 57,235 个文件（**单一报告**：[issue 93099](https://github.com/anthropics/claude-code/issues/93099)；报告里同时写了 Accept Edits 模式）。所以要多加几层防护：
+自动模式也会漏。有一份来自自动模式会话的报告说，Claude 用临时的 `HOME` 做测试，切换回真实的主目录之后，又执行 `rm -rf "$HOME"` 做清理，删掉了 57,235 个文件（**单一报告**：[issue 93099](https://github.com/anthropics/claude-code/issues/93099)；报告里同时写了 Accept Edits 模式）。所以要多加几层防护：
 
 | 防护层 | 能挡住 | 挡不住 |
 |---|---|---|
@@ -344,7 +344,7 @@ claude --bare -p "Migrate src/a.ts to the new logger API and commit." \
 - **agent 越多越贵，但不会更聪明。** 在一项小测试中，三个 subagent 的成本是原来的 2.55 倍，结果相同（**独立来源**：[成本测试](https://devtoolpicks.com/blog/what-burns-your-claude-code-limit)；每种设置只跑了一两次）。
 - **每个写代码的 agent 都要有自己的工作副本。** 移植 Bun 时，共用一份代码的几个 agent 在几分钟内就用 `git stash` 和 `git reset` 互相覆盖了成果。后来 Bun 禁用了这些命令，并把 64 个 agent 分到四个 worktree 里（**Anthropic**：[Bun](https://bun.com/blog/bun-in-rust.md)）。agent 不多时，给每个 agent 一个 worktree 更简单。
 - **worktree 既不是备份，也不是沙箱。** 重要的工作要推送出去。
-- **一个人大约能照看四个会话。** 一位工程师说自己的实际上限就是四个；另一个团队每人开四到五个，最多时七个（**独立来源**：[迁移案例](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92)、[incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)）。
+- **一个人大约能照看四个会话。** 一位工程师说自己的实际上限就是四个；另一个团队说同时运行四到五个，作者还提到过七个（**独立来源**：[迁移案例](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92)、[incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)）。
 
 限制审查者要靠配置，不能靠嘱咐。有了下面的 `tools` 一行，它就无法修改任何文件：
 
@@ -368,7 +368,7 @@ tools: Read, Grep, Glob
 - **谁发起的改动，谁负责。**
 - **pull request 要小**，而且每个速度指标都要配一个质量指标，例如回滚数或事故数。
 
-`/ship` 会提交、推送、创建 pull request、做审查并处理反馈，合并由你来做。运行前先看 `git status`，因为它可能提交你的全部改动。在终端里，它推送时也**不会触发你为 `git push` 设的 `ask` 规则**。在公开仓库里，要先自己把改动提交到一个分支（**官方文档**：[ship](https://code.claude.com/docs/en/ship-command)）。
+`/ship` 会提交、推送、创建 pull request、做审查并处理反馈，合并由你来做。运行前先看 `git status`，因为它可能提交你的全部改动。在 GitHub 上，它从终端发起的第一次推送也**会跳过你为 `git push` 设的 `ask` 规则**。在公开仓库里，要先自己把改动提交到一个分支（**官方文档**：[ship](https://code.claude.com/docs/en/ship-command)）。
 
 ## 大型仓库和团队
 

@@ -6,17 +6,21 @@ set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$root" 2>/dev/null || exit 1
 
-# Saved permission rules, npm scripts and CI files can hold real keys, so every
-# line of output goes through this filter.
+# Saved permission rules, npm scripts and CI files can hold real keys. This masks
+# common formats. It can't know every one, so allow rules are also shortened below.
 redact() {
-  local name='[A-Za-z0-9_-]*([Kk][Ee][Yy]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss]?)[A-Za-z0-9_-]*'
-  local value="(\"[^\"]*\"|'[^']*'|[^[:space:]\"']+)"
+  local word='([Kk][Ee][Yy]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss]([Ww][Oo]?[Rr]?[Dd])?|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss]?)'
+  local value="(\\\\?\"[^\"]*\"|'[^']*'|[^[:space:]\"']+)"
   sed -E \
-    -e "s/($name)(=|: ?)$value/\\1\\3***/g" \
-    -e "s/(--$name) $value/\\1 ***/g" \
-    -e 's/([Bb]earer|[Bb]asic) [^[:space:]"]+/\1 ***/g' \
+    -e "s/([A-Za-z0-9_-]*$word[A-Za-z0-9_]*=)$value/\1***/g" \
+    -e "s/(--[A-Za-z0-9-]*$word) +$value/\1 ***/g" \
+    -e "s/(\"[A-Za-z0-9_-]*$word[A-Za-z0-9_]*\\\\?\" *: *)\\\\?\"[^\"]*\"/\1***/g" \
+    -e "s/(([Aa]uthorization|[Cc]ookie|[A-Za-z]+-[A-Za-z-]*$word): *)[^\"']+/\1***/g" \
+    -e "s/( -u| --user) +$value/\1 ***/g" \
+    -e 's/([Bb]earer|[Bb]asic) +[^[:space:]"]+/\1 ***/g' \
     -e 's#://[^/@[:space:]]+@#://***@#g' \
-    -e 's/(sk-|sk_|pk_|rk_|gh[a-z]_|github_pat_|glpat-|xox[a-z]-|AKIA)[A-Za-z0-9_-]{6,}/***/g'
+    -e 's#hooks\.slack\.com/[^[:space:]"]+#hooks.slack.com/***#g' \
+    -e 's/(sk-|sk_|pk_|rk_|gh[a-z]_|github_pat_|glpat-|xox[a-z]-|AKIA|AIza|eyJ)[A-Za-z0-9_.-]{6,}/***/g'
 }
 
 main() {
@@ -76,10 +80,13 @@ settings_files | while IFS= read -r f; do
     [ -n "$deny" ] && printf 'deny: %s\n' "$deny"
     ask=$(jq -r '(.permissions.ask // []) | join("; ")' "$f")
     [ -n "$ask" ] && printf 'ask: %s\n' "$ask"
-    allow=$(jq -r '(.permissions.allow // []) | join("; ")' "$f")
+    # Show a rule in full only if it is plain words and bare flags.
+    allow=$(jq -r '(.permissions.allow // []) | map(
+      if test("^[A-Za-z0-9_*]+(\\([A-Za-z0-9_./:*]{1,40}( [A-Za-z0-9_./:*]{1,40})*( --[A-Za-z-]+)*\\))?$") then .
+      else (capture("^(?<tool>[^(]*)\\(?(?<word>[A-Za-z0-9_./-]{0,30})") | "\(.tool)(\(.word) ...)") end) | join("; ")' "$f")
     [ -n "$allow" ] && printf 'allow: %s\n' "$allow"
     jq -r '(.permissions.defaultMode // empty) | "defaultMode: \(.)"' "$f"
-    jq -r '(.sandbox // empty) | "sandbox: \(tojson)"' "$f"
+    jq -r '(.sandbox // empty) | "sandbox: enabled=\(.enabled) keys=\(keys | join(","))"' "$f"
   else
     echo "INVALID JSON or jq missing"
   fi

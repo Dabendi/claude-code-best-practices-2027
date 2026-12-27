@@ -103,7 +103,7 @@ So add checks that are hard to fool:
 
 1. **Compare with something real**: the old system, recorded traffic, or a reference implementation.
 2. **Run the app.** `/verify` has Claude build it, use it and look at the result.
-3. **Protect the check.** A change should not be able to edit the test script, CI file or review rules that judge it. (**Anthropic**: [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)). Put those files under CODEOWNERS.
+3. **Protect the check.** A change should not be able to edit the test script, CI file or review rules that judge it (**Anthropic**: [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)). Put those files under CODEOWNERS.
 4. **Test the check itself.** Break something on purpose and confirm that it fails.
 5. **Stop after three failed rounds.** Bring in a person instead of trying a fourth time.
 
@@ -237,7 +237,7 @@ New terminal and VS Code sessions start in auto mode: a classifier model checks 
 
 Approving every command yourself is weaker than it feels. In a study of 1,053 paid testers, people caught 13.6% of planted dangerous commands and auto mode blocked 89% (**Anthropic**: [auto mode study](https://claude.com/resources/articles/auto-mode-default-in-claude-code); the testers weren't working on their own code). Spend your attention on plans and diffs instead.
 
-Auto mode still misses things. In one report, Claude tested with a temporary `HOME`, switched back to the real one, then ran `rm -rf "$HOME"` to clean up. It deleted 57,235 files (**One report**: [issue 93099](https://github.com/anthropics/claude-code/issues/93099); the report also lists the Accept Edits mode). So add layers:
+Auto mode still misses things. In one report from an auto mode session, Claude tested with a temporary `HOME`, switched back to the real one, then ran `rm -rf "$HOME"` to clean up. It deleted 57,235 files (**One report**: [issue 93099](https://github.com/anthropics/claude-code/issues/93099); the report also lists the Accept Edits mode). So add layers:
 
 | Layer | Stops | Doesn't stop |
 |---|---|---|
@@ -344,7 +344,7 @@ For repeated work, use `/loop` in an open session and `/schedule` for cloud runs
 - **More agents cost more and don't think better.** In one small test, three subagents cost 2.55 times as much for the same result (**Independent**: [cost test](https://devtoolpicks.com/blog/what-burns-your-claude-code-limit); one or two runs per setting).
 - **Give each writer its own checkout.** On the Bun port, agents sharing a checkout overwrote each other's work with `git stash` and `git reset` within minutes. Bun banned those commands and split 64 agents over four worktrees (**Anthropic**: [Bun](https://bun.com/blog/bun-in-rust.md)). With a few agents, one worktree each is simpler.
 - **A worktree isn't a backup or a sandbox.** Push work you care about.
-- **Expect to handle about four sessions.** One engineer put his practical limit there; another team ran four or five each, and up to seven at a peak (**Independent**: [migration](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92), [incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)).
+- **Expect to handle about four sessions.** One engineer put his practical limit there; another team described running four or five at once, and its author mentioned seven (**Independent**: [migration](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92), [incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)).
 
 Limit a reviewer with configuration, not a request. The `tools` line below means it can't edit anything:
 
@@ -368,7 +368,7 @@ When code gets cheaper, the queue moves to review and CI. Spotify says so direct
 - **The person who prompted the change owns it.**
 - **Keep pull requests small**, and pair every speed number with a quality number such as reverts or incidents.
 
-`/ship` commits, pushes, opens the pull request, reviews it and works on the feedback; you merge. Check `git status` first, because it can commit all your changes. In the terminal it also pushes **without triggering your `ask` rule** for `git push`. In a public repository, commit to a branch yourself first (**Docs**: [ship](https://code.claude.com/docs/en/ship-command)).
+`/ship` commits, pushes, opens the pull request, reviews it and works on the feedback; you merge. Check `git status` first, because it can commit all your changes. On GitHub, its first push from the terminal also **skips your `ask` rule** for `git push`. In a public repository, commit to a branch yourself first (**Docs**: [ship](https://code.claude.com/docs/en/ship-command)).
 
 ## Large repositories and teams
 

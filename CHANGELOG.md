@@ -31,7 +31,7 @@ The 2026 edition was wrong or out of date on these points:
 ### Changed
 
 - The guide is now Markdown, in English and Chinese. Both PDFs are built from it.
-- `audit.sh` reads comma-separated `paths:`, rules in subfolders, `ask` rules, package settings, MCP server names and headless calls. It masks keys and tokens in everything it prints.
+- `audit.sh` reads comma-separated `paths:`, rules in subfolders, `ask` rules, package settings, MCP server names and headless calls. It shortens saved `allow` rules and masks common key formats.
 
 ### Removed
 

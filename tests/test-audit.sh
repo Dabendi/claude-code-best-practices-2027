@@ -21,9 +21,9 @@ touch .env.example
 mkdir -p "packages/my api/.claude" && echo '{"permissions":{"deny":["Read(pkg-rule)"]}}' >"packages/my api/.claude/settings.json"
 echo '{"mcpServers":{"tracker":{"command":"x","env":{"API_TOKEN":"leak-mcp"}}}}' >.mcp.json
 cat >.claude/settings.local.json <<'J'
-{"permissions":{"allow":["Bash(STRIPE_KEY=leak-one curl x)","Bash(curl -H \"Authorization: Bearer leak-two\" x)","Bash(psql postgres://me:leak-three@db/x)","Bash(tool --api-key leak-four)","Bash(echo ghp_leakfive12345)"]}}
+{"permissions":{"allow":["Bash(STRIPE_KEY=leak-one curl x)","Bash(curl -H \"Authorization: Bearer leak-two\" x)","Bash(psql postgres://me:leak-three@db/x)","Bash(tool --api-key leak-four)","Bash(echo ghp_leakfive12345)","Bash(curl -d '{\"password\":\"leak-a\"}' x)","Bash(curl -H 'Authorization: token leak-b' x)","Bash(curl -u me:leak-c x)","Bash(DB_PASS=leak-d x)","Bash(API_KEY=\"leak e\" x)","Bash(mysql -pleak-f db)","Bash(redis-cli -a leak-g)","Bash(tool --auth leak-h)","Bash(pnpm vitest run *)","Bash(pnpm tsc --noEmit)","mcp__tracker__*"]}}
 J
-echo '{"scripts":{"deploy":"TOKEN=\"leak six\" ./deploy.sh","test":"vitest run"}}' >package.json
+echo '{"scripts":{"deploy":"TOKEN=\"leak six\" ./deploy.sh","test":"vitest run","check:keys":"node keys.mjs","ask":"llm --max-tokens 500","hook":"curl https://hooks.slack.com/services/leak-i","call":"curl -H 'X-Api-Key: leak-j' -H 'Cookie: s=leak-k' -u me:leak-l x","jwt":"echo eyJleak-m.abc.def"}}' >package.json
 echo 'ANTHROPIC_API_KEY=leak-seven claude -p "go"' >>ci/run.sh
 out=$(bash "$audit" 2>&1)
 
@@ -42,6 +42,10 @@ hasnt "never prints secret values"  "do-not-print-me"
 hasnt "masks keys in rules and scripts" "leak"
 has "keeps ordinary scripts"        "test: vitest run"
 has "reads package settings"        "Read(pkg-rule)"
+has "keeps setting names"           "keys: env, hooks, permissions"
+has "keeps harmless allow rules"    "Bash(pnpm vitest run *); Bash(pnpm tsc --noEmit); mcp__tracker__*"
+has "keeps scripts about keys"      "check:keys: node keys.mjs"
+has "keeps --max-tokens"            "--max-tokens 500"
 has "names MCP servers"             ".mcp.json: tracker"
 if sed -n "/^== sensitive/,/^== generated/p" <<<"$out" | grep -q "env.example"; then echo "FAIL  lists .env.example as sensitive"; fail=1; else echo "ok    skips example env files"; fi
 printf '@AGENTS.md\n' >CLAUDE.md

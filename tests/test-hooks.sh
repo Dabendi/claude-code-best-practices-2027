@@ -40,12 +40,16 @@ echo '{"session_id":"s1","stop_hook_active":false}' | bash "$hooks/stop-check.sh
 check "rounds two and three block"     "block block" "$(echo $(again false | jq -r .decision) $(again false | jq -r .decision))"
 check "then it lets Claude stop"       true "$(again false | jq '(.decision | not) and (.systemMessage | length > 0)')"
 check "and starts counting again"      block "$(again false | jq -r .decision)"
-nojq=$(mktemp -d); for c in bash cat sh sed head id grep rm; do ln -s "$(command -v $c)" "$nojq/$c"; done
+two() { echo "{\"session_id\":\"s2\",\"stop_hook_active\":$1}" | bash "$hooks/stop-check.sh" "$2" | jq -r '.decision // "stop"'; }
+seen=$(for active in false true true true; do two $active true >/dev/null; two $active false; done)
+check "two checks count separately"    "block block block stop" "$(echo $seen)"
+check "blocks when it can't count"     block "$(echo '{}' | TMPDIR=/nonexistent bash "$hooks/stop-check.sh" false 2>&1 | jq -r .decision)"
+nojq=$(mktemp -d); for c in bash cat sh sed head id grep rm cksum cut; do ln -s "$(command -v $c)" "$nojq/$c"; done
 check "blocks without jq"              block "$(echo '{}' | PATH=$nojq bash "$hooks/stop-check.sh" sh -c 'exit 4' | jq -r .decision)"
 rm -r "$nojq"
 
 # batch.sh with a stand-in for the claude CLI: nothing is sent anywhere.
-tmp=$(mktemp -d); trap 'rm -rf "$TMPDIR"' EXIT
+tmp=$(mktemp -d); trap 'rm -rf "$TMPDIR" "$tmp"' EXIT
 cat >"$tmp/claude" <<'S'
 #!/usr/bin/env bash
 case "$*" in

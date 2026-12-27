@@ -15,7 +15,8 @@ input=$(cat)
 # loop. Claude Code has its own cap, but any tool call resets it.
 max_rounds=3
 session=$(printf '%s' "$input" | sed -nE 's/.*"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)".*/\1/p' | head -n 1)
-rounds_file="${TMPDIR:-/tmp}/claude-stop-check-$(id -u)-${session:-none}"
+check=$(printf '%s' "$*" | cksum | cut -d' ' -f1) # two checks count separately
+rounds_file="${TMPDIR:-/tmp}/claude-stop-check-$(id -u)-${session:-none}-$check"
 
 if output=$("$@" 2>&1); then
   rm -f "$rounds_file"
@@ -35,7 +36,9 @@ if [ "$rounds" -ge "$max_rounds" ]; then
   printf '{"systemMessage":"The Stop check still fails after %s rounds, so Claude was allowed to stop. Please look at it yourself."}\n' "$max_rounds"
   exit 0
 fi
-echo $((rounds + 1)) >"$rounds_file"
+[ -L "$rounds_file" ] && rm -f "$rounds_file" # never write through a planted link
+# If this can't be written, only Claude Code's own cap applies.
+{ echo $((rounds + 1)) >"$rounds_file"; } 2>/dev/null || true
 
 # Without jq, still block, with a fixed message.
 command -v jq >/dev/null 2>&1 || {
