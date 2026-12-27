@@ -1,148 +1,80 @@
 ---
 name: claude-code-best-practices-en
-description: Audit and improve a repository's (or the user's global) Claude Code setup against Anthropic's 2026 best practices. Use when the user asks to configure Claude Code for a project, write or trim CLAUDE.md, add hooks/rules/skills/subagents/permissions, reduce token cost or permission prompts, configure unattended/headless runs, or mentions "Claude Code best practices", "harness review", or "config audit".
+description: Audit and improve a repository's (or the user's global) Claude Code setup against the 2027 best practices. Use when the user asks to configure Claude Code for a project, write or trim CLAUDE.md or AGENTS.md, add hooks, rules, skills, subagents or permissions, reduce cost or permission prompts, set up unattended or CI runs, or mentions "Claude Code best practices", "harness review" or "config audit".
 ---
 
-# Claude Code Harness Review
+# Claude Code setup review
 
-Goal: make a repository's configuration **just good enough** — Claude knows what it cannot discover, can verify its own work, and cannot cross hard boundaries. Do not configure the entire official guide.
+Goal: a setup that is just good enough. Claude knows what it can't see, can check its own work, and can't cross the few hard lines. Most repositories need three changes, not thirty.
 
-## Hard constraints
+## Rules
 
-- Read before writing. Show the files you will touch and the diff first; ask before modifying `~/.claude/`, managed settings, or anything outside the repository.
-- Never read, print, copy, or commit credentials. Leave existing tokens in settings untouched.
-- Do not initialize git in `$HOME` or a parent of the repository.
-- Keep the enforced set small: roughly 10 rules at most. Prefer editing existing files over creating new ones.
-- If the repository has no tests, propose the smallest real check (build / typecheck / lint / smoke); do not invent a test suite.
-- Do not add IMPORTANT / ALL CAPS, architecture descriptions, or long procedures to CLAUDE.md.
-- If the audit finds everything is already in order, say so and stop. Do not manufacture changes.
+- Read before you write. Show the files and the diff, and wait for a yes. `apply` counts as a yes for project files only.
+- Ask separately before you change anything outside the repository, including `~/.claude/`.
+- Never read or print the contents of `.env`, key or credential files, or the `env` values in settings. Names are enough.
+- Merge into existing settings. Never replace the file or its hook arrays.
+- Never invent a command. Run it first.
+- If the setup is already fine, say so and stop.
 
-## Step 0: Scope and mode
+## Modes
 
-- Default: only the current git repository. Inspect `~/.claude/` only when the user asks.
-- Record `git status --short` to distinguish the user's pre-existing changes from yours.
-- Modes:
-  - Default: audit → report → confirm each item → apply.
-  - `quick` / “just check”: stop after the Step 3 report; change nothing.
-  - `apply` / “go ahead”: after the plan is shown, apply continuously if the user has pre-authorized it; still show a diff per file.
-  - `global`: review only `~/.claude/CLAUDE.md`, personal skills, and the **keys** in settings; do not read env values and do not modify `~/.claude/settings.json` automatically.
-- State the scope in one sentence, then start collecting facts.
+- Default: audit, report, then fix what the user approves.
+- `quick`: report only.
+- `apply`: report, then fix project files without asking about each one.
+- `global`: review `~/.claude/` only.
 
-## Step 1: Collect facts (do not guess)
+## 1. Collect facts
 
-Run the bundled read-only script:
+Run the read-only script from inside the repository:
 
 ```bash
-bash "$HOME/.claude/skills/claude-code-best-practices-en/scripts/audit.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh"
 ```
 
-If that path does not exist, follow `references/audit-commands.md` manually. Also read (read-only):
+Then read the instruction files, `.claude/`, `.mcp.json`, the project's scripts and the CI workflows it lists. If the script can't run, collect the same facts by hand.
 
-- Root `CLAUDE.md`, `.claude/settings.json`, `.claude/settings.local.json`
-- `.claude/rules/`, `.claude/skills/`, `.claude/agents/`
-- `package.json` scripts / `Makefile` / `pyproject.toml` / `go.mod` / `Cargo.toml`
-- `.github/workflows/` or other CI configuration
+## 2. Judge
 
-**Do not read the contents of `.env`, key files, or credential files**; record only their paths. Do not run any write operation the script does not perform.
+Use `references/checklist.md`. It has twelve checks with pass conditions, and the details that are easy to get wrong. Skip checks that don't apply, such as CI for a repository without CI.
 
-## Step 2: Score by leverage
+## 3. Report
 
-Full criteria are in `references/checklist.md`. Check at least these 10 items:
+Use the user's language. Lead with one sentence: is the setup good enough, and what is the biggest risk?
 
-| # | Check | Pass criteria | Severity if missing |
-|---|---|---|---|
-| 1 | Verification command | A real pass/fail command exists and can run a single test | P0 |
-| 2 | CLAUDE.md exists and is lean | Exists, ≤200 lines (target 50–80), facts only | P1 |
-| 3 | Command is committed | The command from item 1 is in CLAUDE.md | P0 |
-| 4 | Completion is enforced | A Stop hook runs typecheck/lint/tests, or there is a clear reason not to | P1 |
-| 5 | Secrets and generated files | Deny rules cover `.env*`, `secrets/**`, generated directories | P0 |
-| 6 | “After every X, do Y” | Implemented as a hook, not as an imperative in CLAUDE.md | P1 |
-| 7 | Local rules are scoped | Rules for some files use `.claude/rules/` + `paths:` | P2 |
-| 8 | Procedures are externalized | Flows over ~10 lines live in a skill, not CLAUDE.md | P2 |
-| 9 | Subagents are restricted | Reviewer/explorer subagents limit `tools:`; simple jobs use haiku | P2 |
-| 10 | Unattended runs have caps | Headless runs use `--allowedTools`, `dontAsk`, `--max-turns`, or a budget | P1 |
+| Severity | Finding | Evidence | Fix | Advice or enforced? |
+|---|---|---|---|---|
 
-Configuration hygiene (mention it in the conclusion, not in the seven findings): hooks are merged rather than replaced, personal paths are not committed, and the config has been reviewed in the last 3–6 months.
+- At most seven findings, most important first. All P0 findings must appear.
+- Evidence is a file and line, or command output. Never "might be".
+- End with the first three things to do, one line each.
 
-## Step 3: Report
+## 4. Fix, in this order
 
-Use the user's language. Lead with the conclusion. Table columns:
+1. **Check:** put the real command in the instruction file. Offer a `Stop` hook if Claude often finishes too early and the check takes seconds.
+2. **Hard lines:** `ask` for pushes, `deny` for secrets and protected folders, fail-closed hooks.
+3. **Instructions:** remove what Claude can read from the code. Show the list of deletions first, and keep the user's wording and facts.
+4. **Placement:** move file-specific rules to `.claude/rules/`, and procedures to skills.
+5. **Unattended runs:** tool list, turn and budget limits, credentials, human approval.
 
-`Severity | Finding | Evidence (file:line or command output) | Recommended change | Deterministic?`
+Start from the tested files in `assets/` and change the commands to the project's own. `assets/dot-claude/` maps to `.claude/`, and `.example` is dropped from file names. Install only what a finding needs.
 
-Rules:
+If the repository has an `AGENTS.md` and no `CLAUDE.md`, edit `AGENTS.md`. Creating a `CLAUDE.md` or `CLAUDE.local.md` stops Claude from reading it, unless the new file imports it with `@AGENTS.md`.
 
-- **At most 7 findings**, ordered by leverage. Do not dump every small issue.
-- Evidence must be something you actually read, never “might be”.
-- Fill “Deterministic?” with `hook/permission` or `prompt/skill` so the user knows whether it can be enforced.
-- After the table, give **“Do these three first”**, one line each, with the expected benefit.
-- If item 1 (verification command) is missing, it is always the first finding.
+## 5. Verify
 
-## Step 4: Apply in order
+- `jq empty` on every settings file you changed.
+- Run the check you recorded.
+- Test each hook by piping sample input to its script: one case it must block, one it must allow, and one it can't read.
+- Break the check on purpose, confirm the `Stop` hook reports it, and undo the break.
+- Show `git diff`, and confirm the user's earlier changes are untouched.
 
-Do one step at a time and show the diff first. Write directly only when the user has pre-authorized it.
+Report what you changed, the commands you ran with their results, and what you left alone on purpose. Tell the user to restart Claude Code if instruction files changed.
 
-1. **Verification loop**: put the real runnable command into CLAUDE.md; add a Stop hook if the user agrees. Never invent a command; run it first to confirm it exists.
-2. **Sensitive boundaries**: add `.env*`, `secrets/**`, and generated directories to `permissions.deny` in `.claude/settings.json`; recommend `/sandbox` for security-sensitive projects.
-3. **Trim CLAUDE.md**: preserve the user's wording; delete only what Claude can infer from the code. Target 50–80 lines, hard limit 200. Show the deletion list first.
-4. **Deterministic guardrails**: turn “format after every edit”, “never edit migrations”, and similar zero-exception rules into PostToolUse / PreToolUse hooks, and delete the corresponding sentences from CLAUDE.md.
-5. **Scoping**: move rules that affect only part of the tree into `.claude/rules/` with `paths:`.
-6. **Procedures and side tasks**: put long flows into `.claude/skills/<name>/SKILL.md`; create a reviewer in `.claude/agents/reviewer.md` with `tools: Read, Grep, Glob`.
-7. **Cost and automation**: change the model/effort only when it is actually wasteful; add `--allowedTools`, `--permission-mode dontAsk`, and `--max-turns` to headless scripts.
+## Don't
 
-Implementation rules:
+- Call the sandbox, a hook or a worktree a security boundary. For untrusted code, recommend a container or VM.
+- Recommend `bypassPermissions` to reduce prompts. Use auto mode or a narrow `allow` list.
+- Write a hook for a preference.
+- Promise that a shorter `CLAUDE.md` improves results. It lowers cost and is easier to maintain.
 
-- **Merge JSON, never replace it.** Read the existing `.claude/settings.json` (including hooks injected by tools such as Otty) first, then append to the right event array. Validate with `jq .` after writing.
-- Do not overwrite an existing `CLAUDE.md`; edit it and preserve the user's team facts.
-- Do not automatically write `~/.claude/settings.json` or managed settings.
-- When creating a skill, use the skeleton in `references/templates.md`; add `disable-model-invocation: true` if the flow has side effects.
-- Do not use `bypassPermissions` as a way to reduce prompts; prefer allow lists or auto mode.
-
-## Step 5: Verify and report
-
-Run each of these and include the command and key output in the final reply:
-
-```bash
-jq . .claude/settings.json
-```
-
-- Run the check recorded in CLAUDE.md to confirm it exists and works.
-- Verify the Stop hook by introducing a type error or failing test; confirm the turn is blocked (do not commit the temporary change).
-- Verify the deny rule: confirm the `.env` path matches. Remind the user that a Read rule cannot stop a script that opens the file; use the sandbox for security boundaries.
-- Show `git diff` and confirm you did not touch the user's pre-existing changes.
-- Report: files changed, verification results, **what you deliberately did not change**, and up to three next steps.
-
-## Decision table
-
-| The user wants | Put it in |
-|---|---|
-| Facts: commands, gotchas, team decisions | Root `CLAUDE.md` (≤200 lines) |
-| Conventions for one directory | `.claude/rules/*.md` + `paths:` |
-| A reusable procedure | `.claude/skills/<name>/SKILL.md` |
-| An isolated search/review/side task | `.claude/agents/<name>.md`, with restricted tools/model |
-| A zero-exception guardrail | hook / `permissions.deny` / managed settings |
-| An organization-wide security policy | managed settings (not project files) |
-
-## Anti-patterns
-
-- Describing architecture, file layout, or test-framework usage in CLAUDE.md — Claude reads the code itself.
-- Using IMPORTANT, ALL CAPS, or “think harder” to fix compliance — make a zero-exception rule a hook; otherwise let the model judge.
-- Writing a hook for a preference, or hard-coding “almost always” rules. The test is **whether the rule has exceptions**.
-- Adding a dozen deny rules or hooks at once; each will misfire occasionally and needs maintenance.
-- Using `bypassPermissions` in a shared repository.
-- Building MCP or plugins before CLAUDE.md and a verification command exist.
-- Committing personal paths, tokens, or `.env` contents.
-
-## Reference files
-
-- `references/checklist.md` — pass criteria, verification method, and fix channel for each check
-- `references/templates.md` — copyable CLAUDE.md, hooks, deny rules, rules, skill, subagent, and headless templates
-- `references/cheatsheet.md` — condensed official guidance, including the seven channels and obsolete advice
-- `references/audit-commands.md` — manual commands when the script cannot run
-- `scripts/audit.sh` — read-only fact collection
-
-Read `references/cheatsheet.md` only when the user asks “why” or needs official detail; do not load the whole reference at the start.
-
-## Output style
-
-Concise; conclusion first; tables where useful; do not restate the entire best-practices document. The final reply must include: **files changed, verification commands and results, and what was not changed**.
+When behavior is in doubt, read the current page at https://code.claude.com/docs/en/ before you answer. The full guide is at https://github.com/Dabendi/claude-code-best-practices-2027.

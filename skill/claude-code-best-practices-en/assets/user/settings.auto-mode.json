@@ -1,0 +1,13 @@
+{
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Source control: github.com/example-org and every repo under it",
+      "Trusted internal domains: *.internal.example.com"
+    ],
+    "allow": [
+      "$defaults",
+      "Deploying to the staging namespace is fine, it's isolated from production and resets nightly"
+    ]
+  }
+}

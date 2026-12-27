@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Behaviour tests for templates/.claude/hooks. Needs bash and jq.
+# Behavior tests for templates/dot-claude/hooks. Needs bash and jq.
 set -u
 cd "$(dirname "$0")/.."
-hooks=templates/.claude/hooks
+hooks=templates/dot-claude/hooks
 fail=0
 check() { # name, expected, actual
   if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected '$2', got '$3'"; fail=1; fi

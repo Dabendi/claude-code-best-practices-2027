@@ -1,127 +1,75 @@
-# Claude Code Best Practices (2026)
+# Claude Code Best Practices 2027
 
 **English** | [简体中文](README.zh-CN.md)
 
-> An AI-generated, unofficial summary of Anthropic's official Claude Code best practices (2026).
->
-> Repository: <https://github.com/Dabendi/claude-code-best-practices-2026>
+A practical guide to Claude Code: what to configure, what to leave alone, and what real teams learned. It covers 14 real cases, failures included, and links every claim to its source.
 
-> **AI-generated disclosure**
->
-> The documents (PDF, HTML, README) and the bundled skills in this repository were **created by AI**. They are based on Anthropic's public material but may contain errors, omissions, or outdated information. Always verify commands and behavior against the official documentation and your actual code. This project is not affiliated with, sponsored by, or endorsed by Anthropic.
+## Read it
 
-A summary, decision framework, and rollout checklist based on Anthropic's official documentation and blog posts. It covers verification loops, CLAUDE.md and path-scoped rules, hooks and permissions, skills and subagents, session steering, unattended runs, large codebases, and the advice that no longer applies.
+| | Read online | PDF |
+|---|---|---|
+| English | [Guide](docs/en/guide.md) · [Cases](docs/en/cases.md) · [Sources](docs/en/sources.md) | [Download](Claude-Code-Best-Practices-2027-en.pdf) |
+| 简体中文 | [指南](docs/zh/guide.md) · [案例](docs/zh/cases.md) · [资料来源](docs/zh/sources.md) | [下载](Claude-Code-Best-Practices-2027-zh.pdf) |
 
-## What's inside
+## The short version
 
-| Path | Description |
+1. **Give Claude a command that passes or fails.** It then fixes its own mistakes.
+2. **Write down only what the code doesn't show.**
+3. **Ask before pushing.** Auto mode is the default now, and it can push to your default branch.
+4. **Deny secrets, and contain the rest.** The sandbox helps, but only a container isolates.
+5. **Enforce few rules, and make them fail closed.**
+6. **Keep a person on anything you can't undo.**
+7. **Plan for review.** When code gets cheap, review becomes the limit.
+
+## Use the templates
+
+[templates/](templates/) holds files you can copy into your project:
+
+| File | What it does |
 |---|---|
-| `Claude-Code-Best-Practices-2026-en.pdf` | 18-page English edition |
-| `Claude-Code-Best-Practices-2026-zh.pdf` | 16-page Chinese edition |
-| `best-practices-en.html` | HTML source for the English PDF |
-| `best-practices-zh.html` | HTML source for the Chinese PDF |
-| `skill/claude-code-best-practices-en/` | English skill: audit and improve a repository's harness |
-| `skill/claude-code-best-practices/` | Chinese version of the same skill |
-| `scripts/build-pdfs.sh` | Rebuild both PDFs from the HTML sources |
-| `LICENSE` | MIT, for code |
-| `LICENSE-CC-BY-4.0.txt` | CC BY 4.0, for documentation content |
+| [CLAUDE.example.md](templates/CLAUDE.example.md) | A small starting point |
+| [CLAUDE.with-agents-md.md](templates/CLAUDE.with-agents-md.md) | Use this if you already have `AGENTS.md` |
+| [settings.json](templates/dot-claude/settings.json) | Permission rules and three hooks |
+| [protect-paths.sh](templates/dot-claude/hooks/protect-paths.sh) | Blocks edits to folders you choose |
+| [stop-check.sh](templates/dot-claude/hooks/stop-check.sh) | Sends Claude back to work while a check fails |
+| [reviewer.md](templates/dot-claude/agents/reviewer.md) and [REVIEW.example.md](templates/REVIEW.example.md) | A read-only reviewer and its rules |
+| [batch.sh](templates/scripts/batch.sh) | Runs one headless job per file |
+| [settings.sandbox.json](templates/user/settings.sandbox.json) and [settings.auto-mode.json](templates/user/settings.auto-mode.json) | Personal settings for `~/.claude/settings.json` |
 
-## Read or download
+Copy `dot-claude/` to `.claude/` and drop `.example` from the file names. (They are renamed here so that Claude doesn't load them while you work on this repository.) They assume pnpm and TypeScript, so change the commands to yours. If you already have a settings file, merge into it instead of replacing it. The hooks need `bash` and `jq`.
 
-- [English PDF](Claude-Code-Best-Practices-2026-en.pdf)
-- [Chinese PDF](Claude-Code-Best-Practices-2026-zh.pdf)
+## Let Claude review your setup
 
-Or clone and open locally:
-
-```bash
-git clone https://github.com/Dabendi/claude-code-best-practices-2026.git
-cd claude-code-best-practices-2026
-open Claude-Code-Best-Practices-2026-en.pdf
-```
-
-## Rebuild the PDFs
-
-Both editions are generated from their HTML files with headless Chrome.
-
-```bash
-./scripts/build-pdfs.sh
-```
-
-If Chrome is not in the default macOS location, pass it explicitly:
-
-```bash
-CHROME=/path/to/chrome ./scripts/build-pdfs.sh
-```
-
-The Chinese edition uses PingFang SC with Noto Sans CJK fallbacks; the English edition uses the system sans-serif stack.
-
-## Install the skills
-
-The two skills are standalone. Install the language you use — or both:
+The audit skill reads your configuration, reports up to seven findings with evidence, and changes nothing until you agree. Install one language:
 
 ```bash
 mkdir -p ~/.claude/skills
 cp -R skill/claude-code-best-practices-en ~/.claude/skills/
-cp -R skill/claude-code-best-practices ~/.claude/skills/   # optional Chinese edition
 ```
 
-Invoke them explicitly:
+Then, in your project:
 
 ```text
-/claude-code-best-practices-en
-/claude-code-best-practices
+/claude-code-best-practices-en quick    # report only
+/claude-code-best-practices-en          # report, then fix what you approve
+/claude-code-best-practices-en global   # review ~/.claude
 ```
 
-> If you install both, their trigger descriptions overlap. Invoke the one you want by its slash command, or install only one language to keep automatic matching unambiguous.
+## Contribute
 
-Each skill:
+Corrections are welcome. Link a source for each claim, say when you read it, and update both languages.
 
-1. Runs a read-only audit of the repository (CLAUDE.md size, verification commands, hooks, permissions, rules, skills, generated directories).
-2. Reports at most seven high-leverage findings with severity, evidence, and whether the fix is deterministic.
-3. Applies changes in order — verification loop → information → guardrails → scoping → cost — after you confirm them.
-4. Verifies with `jq`, the project's actual commands, and `git diff`.
-
-Modes:
-
-```text
-/claude-code-best-practices-en quick    # report only; change nothing
-/claude-code-best-practices-en apply    # apply after pre-authorization
-/claude-code-best-practices-en global   # review ~/.claude configuration only
+```bash
+npm install
+npm test
+npm run check:links
+npm run build
 ```
 
-The same modes work for the Chinese skill.
+`npm test` runs the hook, audit and document checks. `npm run build` makes both PDFs and needs Chrome or Edge.
 
-## License
+## About this guide
 
-This project uses split licensing:
+It was written with AI from public sources and may contain mistakes, so check the official docs before you rely on a detail. It isn't affiliated with or endorsed by Anthropic. "Claude" and "Claude Code" are trademarks of Anthropic PBC.
 
-- **Code** — HTML/CSS structure, the build script, and the scripts/templates in `skill/`: [MIT](LICENSE)
-- **Documentation content** — README, PDFs, and the prose in the HTML files: [CC BY 4.0](LICENSE-CC-BY-4.0.txt)
-
-CC BY 4.0 covers only the original summary in this repository. It does **not** grant rights to Anthropic's original documentation, trademarks, or any third-party material. When reusing or adapting the content, keep attribution, link to the license, and indicate whether changes were made.
-
-Suggested attribution:
-
-> “Claude Code Best Practices (2026)” by Jonah Wade, licensed under CC BY 4.0.
-> Source: https://github.com/Dabendi/claude-code-best-practices-2026
-
-## Disclaimer
-
-- This is an **AI-generated, unofficial summary**, not affiliated with Anthropic PBC.
-- Verify commands, configuration, and behavior against the official documentation and your actual code. AI-generated content can be wrong or out of date.
-- “Claude”, “Claude Code”, and related marks are trademarks of Anthropic PBC. The original documentation is copyrighted by Anthropic.
-- Corrections are welcome via issues and pull requests.
-
-## Sources
-
-- [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)
-- [Steering Claude Code: when to use CLAUDE.md, skills, hooks, rules, subagents and more](https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more)
-- [How Claude Code works in large codebases](https://claude.com/blog/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start)
-
-## Contributing
-
-Issues and pull requests are welcome. Please:
-
-- cite the source and access date;
-- keep one type of change per pull request;
-- never commit credentials, tokens, or private configuration.
+Code is under the [MIT license](LICENSE). Text is under [CC BY 4.0](LICENSE-CC-BY-4.0.txt); credit "Claude Code Best Practices 2027" by Jonah Wade. See the [changelog](CHANGELOG.md) for what changed since the 2026 edition.

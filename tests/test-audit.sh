@@ -36,4 +36,8 @@ out=$(bash "$audit" 2>&1)
 hasnt "import clears the warning"   "AGENTS.md is not imported"
 if [ -z "$(git -C "$tmp" status --porcelain | grep -vE '\?\? (\.claude/|\.claudeignore|\.env|AGENTS\.md|CLAUDE\.md|ci/)')" ]; then echo "ok    changes nothing"; else echo "FAIL  wrote files"; fail=1; fi
 cmp -s "$audit" "$root/skill/claude-code-best-practices/scripts/audit.sh" && echo "ok    both skills ship the same script" || { echo "FAIL  audit.sh copies differ"; fail=1; }
+for skill in claude-code-best-practices claude-code-best-practices-en; do
+  if diff -rq -x .DS_Store "$root/templates" "$root/skill/$skill/assets" >/dev/null; then echo "ok    $skill ships the current templates"
+  else echo "FAIL  $skill has old templates; run scripts/sync-skills.sh"; fail=1; fi
+done
 exit "$fail"

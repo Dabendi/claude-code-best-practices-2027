@@ -1,0 +1,14 @@
+{
+  "name": "claude-code-best-practices-2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-pdfs.mjs",
+    "check": "node scripts/check.mjs",
+    "check:links": "node scripts/check.mjs --external",
+    "test": "bash tests/test-hooks.sh && bash tests/test-audit.sh && node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "marked": "^16.0.0"
+  }
+}

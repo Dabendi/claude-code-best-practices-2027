@@ -1,148 +1,80 @@
 ---
 name: claude-code-best-practices
-description: 审查并改进一个仓库（或用户全局）的 Claude Code 配置，依据 Anthropic 2026 官方最佳实践。当用户要求为项目配置 Claude Code、编写或精简 CLAUDE.md、添加 hooks/rules/skills/subagents/permissions、降低 token 成本或权限弹窗、配置无人值守/headless 运行，或提到“Claude Code 最佳实践 / 配置审查 / harness”时使用。
+description: 依据 2027 版最佳实践，审查并改进一个仓库（或用户全局）的 Claude Code 配置。当用户要求为项目配置 Claude Code、编写或精简 CLAUDE.md 或 AGENTS.md、添加 hooks/rules/skills/subagents/permissions、降低成本或减少权限弹窗、配置无人值守或 CI 运行，或提到“Claude Code 最佳实践 / 配置审查 / harness”时使用。
 ---
 
-# Claude Code Harness 审查
+# Claude Code 配置审查
 
-目标：让仓库的配置**刚好够用**——Claude 知道它读不到的事、能自己验证、无法越过硬边界。不是把官方文档全配一遍。
+目标：配置刚好够用。Claude 知道它看不到的信息，能检查自己的工作，也越不过少数几条红线。多数仓库只需要改三处，而不是三十处。
 
-## 硬性约束
+## 规则
 
-- 先读后写。修改前展示将要改的文件和 diff；`~/.claude/`、managed settings、仓库外文件必须先征得同意。
-- 绝不读取、打印、复制或提交凭证。settings 里已有的 token 原样保留。
-- 不在 `$HOME` 或仓库父目录初始化 git。
-- 强制规则最多约 10 条；优先编辑现有文件，不新建空文件。
-- 仓库没有测试时，建议最小的真实检查（build / typecheck / lint / smoke），不要凭空造测试套件。
-- 不往 CLAUDE.md 加 IMPORTANT / 全大写、架构描述、长流程。
-- 如果检查下来已经符合，直接说“已经符合”并停止，不要为了交差制造改动。
+- 先读后写。展示要改的文件和 diff，等用户同意。`apply` 只代表同意修改项目内的文件。
+- 修改仓库以外的任何内容（包括 `~/.claude/`）之前，要单独询问。
+- 绝不读取或打印 `.env`、密钥、凭据文件的内容，也不读取设置里 `env` 的值。知道名字就够了。
+- 合并到现有设置中，绝不替换整个文件或其中的 hook 数组。
+- 绝不编造命令。先运行一遍。
+- 如果配置已经够好，就直说并停下。
 
-## 第 0 步：确定范围与模式
+## 模式
 
-- 默认只改当前 git 仓库；用户明确要求时才看 `~/.claude/`。
-- 记录 `git status --short`，区分用户已有改动和本次改动。
-- 模式：
-  - 默认：审查 → 报告 → 逐项确认 → 应用。
-  - `quick` / “只检查”：只做到第 3 步报告，不改任何文件。
-  - `apply` / “直接改”：用户已预授权时，展示计划后可连续应用，但每个文件仍先给 diff。
-  - `global`：只审查 `~/.claude/CLAUDE.md`、personal skills、settings 的**键**；不读取 env 值，不自动修改 `~/.claude/settings.json`。
-- 用一句话说明本次范围，然后开始收集事实。
+- 默认：审查、报告，然后修复用户同意的问题。
+- `quick`：只出报告。
+- `apply`：出报告，然后直接修复项目内的文件，不逐项询问。
+- `global`：只审查 `~/.claude/`。
 
-## 第 1 步：收集事实（不要猜）
+## 1. 收集事实
 
-运行捆绑的只读脚本：
+在仓库内运行只读脚本：
 
 ```bash
-bash "$HOME/.claude/skills/claude-code-best-practices/scripts/audit.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh"
 ```
 
-如果路径不存在，按 `references/audit-commands.md` 手动执行。补充只读查看：
+然后阅读它列出的说明文件、`.claude/`、`.mcp.json`、项目脚本和 CI 工作流。如果脚本无法运行，就手动收集同样的信息。
 
-- 根 `CLAUDE.md`、`.claude/settings.json`、`.claude/settings.local.json`
-- `.claude/rules/`、`.claude/skills/`、`.claude/agents/`
-- `package.json` scripts / `Makefile` / `pyproject.toml` / `go.mod` / `Cargo.toml`
-- `.github/workflows/` 或其他 CI 配置
+## 2. 判断
 
-**不要读 `.env`、密钥、凭据文件的内容**，只记录路径。不要执行脚本里没有的写操作。
+使用 `references/checklist.md`，其中有十二项检查，列出了通过条件和容易弄错的细节。不适用的项目直接跳过，例如没有 CI 的仓库就不查 CI。
 
-## 第 2 步：按杠杆评分
+## 3. 报告
 
-完整判定标准见 `references/checklist.md`。至少检查这 10 项：
+使用用户的语言。先用一句话说明：配置够不够用，最大的风险是什么。
 
-| # | 检查 | 通过标准 | 缺失严重度 |
-|---|---|---|---|
-| 1 | 验证命令 | 仓库有一条可运行的 pass/fail 命令，并能跑单个测试 | P0 |
-| 2 | CLAUDE.md 存在且精简 | 存在，≤200 行（目标 50–80），只写读不到的事实 | P1 |
-| 3 | 验证命令已入库 | 第 1 项的命令写在 CLAUDE.md 里 | P0 |
-| 4 | 完成由 harness 把关 | 有 Stop hook 跑 typecheck/lint/测试，或有明确理由不做 | P1 |
-| 5 | 敏感与生成文件 | deny 规则覆盖 `.env*`、`secrets/**`、生成目录 | P0 |
-| 6 | “每次 X 后做 Y” | 是 hook，不是 CLAUDE.md 里的祈使句 | P1 |
-| 7 | 局部规则已限定 | 只影响部分文件的规则使用 `.claude/rules/` + `paths:` | P2 |
-| 8 | 流程已外置 | 超过约 10 行的操作流程在 skill 里，不在 CLAUDE.md | P2 |
-| 9 | 子代理受限 | reviewer/探索型 subagent 限制 `tools:`，简单任务用 haiku | P2 |
-| 10 | 无人值守有上限 | headless 运行带 `--allowedTools`、`dontAsk`、`--max-turns` 或预算 | P1 |
+| 严重度 | 问题 | 证据 | 修复方法 | 建议还是强制？ |
+|---|---|---|---|---|
 
-配置卫生（不计入七条报告，但要在结论里提一句）：hooks 是合并而非覆盖、个人路径没有提交进仓库、配置在最近 3–6 个月复审过。
+- 最多七个问题，重要的在前。所有 P0 都必须列出。
+- 证据必须是文件和行号，或者命令输出，不能写“可能”。
+- 最后列出最先要做的三件事，每件一行。
 
-## 第 3 步：报告
+## 4. 按顺序修复
 
-用用户的语言输出，先结论后细节。表格字段：
+1. **检查：** 把真实可用的命令写进说明文件。如果 Claude 经常过早收工，而且检查只需几秒，再建议加 `Stop` hook。
+2. **红线：** 推送用 `ask`，密钥和受保护目录用 `deny`，hook 出错时要拦截。
+3. **说明文件：** 删掉 Claude 能从代码里读到的内容。先展示删除清单，保留用户的原话和事实。
+4. **位置：** 只针对部分文件的规则移到 `.claude/rules/`，流程移到 skill。
+5. **无人值守：** 工具清单、轮数和预算上限、凭据、人工批准。
 
-`严重度 | 发现 | 证据（file:line 或命令输出） | 建议改法 | 确定性？`
+从 `assets/` 里测试过的文件开始，把命令换成项目自己的。`assets/dot-claude/` 对应 `.claude/`，文件名里的 `.example` 要去掉。只安装解决问题所需要的部分。
 
-规则：
+如果仓库有 `AGENTS.md` 而没有 `CLAUDE.md`，就修改 `AGENTS.md`。新建 `CLAUDE.md` 或 `CLAUDE.local.md` 会让 Claude 不再读取它，除非在新文件里用 `@AGENTS.md` 导入。
 
-- **最多 7 条**，按杠杆排序；不要罗列所有小问题。
-- “证据”必须是实际读到的内容，不要写“可能”。
-- “确定性？”填 `hook/权限` 或 `prompt/skill`，让用户知道这条能不能被强制执行。
-- 表格后给 **“先做这三件”**，每件一行，说明预期收益。
-- 如果第 1 项（验证命令）缺失，它永远是第一条。
+## 5. 验证
 
-## 第 4 步：按顺序应用
+- 对每个改过的设置文件运行 `jq empty`。
+- 运行你写下的检查命令。
+- 用示例输入测试每个 hook 脚本：一个必须拦截的、一个必须放行的、一个无法解析的。
+- 故意弄坏一处，确认 `Stop` hook 会报告，然后还原。
+- 展示 `git diff`，确认用户原有的改动没有被动过。
 
-一次只做一步，每步先给 diff。用户已预授权时才直接写。
+最后报告：改了什么，运行了哪些命令、结果如何，以及有意没改什么。如果改了说明文件，提醒用户重启 Claude Code。
 
-1. **验证闭环**：把真实可运行的命令写进 CLAUDE.md；如果用户同意，再加 Stop hook。不要编造不存在的测试命令；先运行确认它能跑。
-2. **敏感边界**：在 `.claude/settings.json` 的 `permissions.deny` 中加入 `.env*`、`secrets/**`、生成目录；建议安全敏感项目再开 `/sandbox`。
-3. **CLAUDE.md 精简**：保留用户原有措辞，只删“Claude 读代码就能知道”的内容；目标 50–80 行，硬上限 200。先展示删除清单。
-4. **确定性护栏**：把“每次编辑后格式化”“禁止改 migrations”等零例外规则改成 PostToolUse / PreToolUse hook，并从 CLAUDE.md 删掉对应句子。
-5. **作用域**：把只影响部分目录的规则移到 `.claude/rules/` 并加 `paths:`。
-6. **流程与旁支任务**：长流程写成 `.claude/skills/<name>/SKILL.md`；reviewer 写成 `.claude/agents/reviewer.md`，限制 `tools: Read, Grep, Glob`。
-7. **成本与自动化**：只在这几项确实造成浪费时才改模型/effort；headless 脚本补 `--allowedTools`、`--permission-mode dontAsk`、`--max-turns`。
+## 不要这样做
 
-实施规则：
+- 把沙箱、hook 或 worktree 说成安全边界。运行不可信的代码，应建议使用容器或虚拟机。
+- 为了减少弹窗而推荐 `bypassPermissions`。应使用自动模式或范围很窄的 `allow` 清单。
+- 为一个偏好写 hook。
+- 承诺精简 `CLAUDE.md` 能提升效果。它的好处是省钱、好维护。
 
-- **JSON 必须合并，不能替换**。已有 `.claude/settings.json`（尤其 Otty 等工具注入的 hooks）先读，再按事件名追加数组项。写完后 `jq .` 验证。
-- 不要覆盖已有的 `CLAUDE.md`，用编辑而非重写；保留用户写的团队事实。
-- 不要自动写 `~/.claude/settings.json` 或 managed settings。
-- 新建 skill 时用 `references/templates.md` 的骨架，并给 `disable-model-invocation: true`（如果流程有副作用）。
-- 不要用 `bypassPermissions` 作为“减少弹窗”的方案；优先 allow 列表或 auto 模式。
-
-## 第 5 步：验证并汇报
-
-逐项运行并在最终回复中给出命令与关键输出：
-
-```bash
-jq . .claude/settings.json
-```
-
-- 运行 CLAUDE.md 里记录的检查命令，确认它真的存在且能跑。
-- 验证 Stop hook：制造一个类型错误或失败测试，确认回合被拦（不要提交这个临时改动）。
-- 验证 deny 规则：确认 `.env` 路径命中规则；提醒用户 Read 规则拦不住脚本内打开文件，安全场景要配合 sandbox。
-- 用 `git diff` 展示本次改动，确认没有动用户原有改动。
-- 汇报：改了哪些文件、验证结果、**故意没改什么**、下一步建议（最多 3 条）。
-
-## 决策表
-
-| 用户想要 | 放到哪里 |
-|---|---|
-| 命令、坑、团队决策等事实 | 根 `CLAUDE.md`（≤200 行） |
-| 只影响一个目录的约定 | `.claude/rules/*.md` + `paths:` |
-| 可复用的操作流程 | `.claude/skills/<name>/SKILL.md` |
-| 隔离的搜索/审查/旁支任务 | `.claude/agents/<name>.md`，限制 tools/model |
-| 零例外的护栏 | hook / `permissions.deny` / managed settings |
-| 组织级安全策略 | managed settings（不要写进项目文件） |
-
-## 反模式
-
-- 在 CLAUDE.md 里写架构、文件布局、测试框架用法——Claude 自己会读。
-- 用 IMPORTANT、全大写、“think harder”解决遵循问题——规则零例外就改 hook，否则让模型判断。
-- 为偏好写 hook；为“几乎总是”写死规则。判断标准是**有没有例外**。
-- 一次加十几条 deny 规则或 hook；每个都会误触发并需要维护。
-- 在共享仓库里用 `bypassPermissions`。
-- 先建 MCP / plugin，再补 CLAUDE.md 和验证命令。
-- 把个人路径、token、`.env` 内容写进提交的配置。
-
-## 参考文件
-
-- `references/checklist.md` — 每项检查的判定标准、验证方法、修复通道
-- `references/templates.md` — CLAUDE.md、hooks、deny、rules、skill、subagent、headless 的可复制模板
-- `references/cheatsheet.md` — 官方指南精要（含七类指令通道与“已过时建议”）
-- `references/audit-commands.md` — 无法运行脚本时的手动检查命令
-- `scripts/audit.sh` — 只读事实收集脚本
-
-需要解释“为什么”或用户问到官方依据时，再读 `references/cheatsheet.md`；不要一开始就把整份参考加载进上下文。
-
-## 输出风格
-
-中文；简洁；先结论后细节；能用表格就用表格；不要复述整份最佳实践文档。最终回复必须包含：**改动文件、验证命令与结果、未改动的部分**。
+拿不准产品行为时，先查阅 https://code.claude.com/docs/en/ 上的最新页面再回答。完整指南见 <https://github.com/Dabendi/claude-code-best-practices-2027>。
