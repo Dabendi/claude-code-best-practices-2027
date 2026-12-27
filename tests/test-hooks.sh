@@ -34,7 +34,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 cat >"$tmp/claude" <<'S'
 #!/usr/bin/env bash
 case "$*" in
-  *good.ts*) echo '{"is_error":false,"structured_output":{"ok":true,"summary":"done"}}' ;;
+  *"-p Migrate good.ts "*) echo '{"is_error":false,"structured_output":{"ok":true,"summary":"done"}}' ;;
   *apierr.ts*) echo '{"is_error":true,"subtype":"success"}' ;;
   *) echo '{"is_error":false,"structured_output":{"ok":false,"summary":"no"}}' ;;
 esac
@@ -44,5 +44,6 @@ printf 'good.ts\napierr.ts\nbad.ts' >"$tmp/files"
 out=$(PATH="$tmp:$PATH" bash templates/scripts/batch.sh "$tmp/files" "Migrate {}" 2>/dev/null); code=$?
 check "batch reports each file"        "OK good.ts FAIL apierr.ts FAIL bad.ts" "$(echo $out)"
 check "batch exits 1 on any failure"   1 "$code"
+check "batch leaves no stray files"    "" "$(git status --porcelain -- '}')"
 
 exit "$fail"

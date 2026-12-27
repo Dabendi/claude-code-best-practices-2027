@@ -5,8 +5,8 @@
 # --bare needs ANTHROPIC_API_KEY or cloud credentials, and no hooks run under it.
 set -euo pipefail
 
-list=${1:?usage: batch.sh <file list> <prompt with {}>}
-prompt=${2:?usage: batch.sh <file list> <prompt with {}>}
+list=${1:?usage: batch.sh FILE_LIST PROMPT}
+prompt=${2:?usage: batch.sh FILE_LIST PROMPT}
 schema='{"type":"object","properties":{"ok":{"type":"boolean"},"summary":{"type":"string"}},"required":["ok","summary"]}'
 failed=0
 
