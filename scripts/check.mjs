@@ -31,8 +31,12 @@ for (const f of files.filter((f) => f.endsWith('.json'))) {
 }
 
 // The two languages must have the same shape, sources and commands.
-const pairs = [...PAGES.map((p) => LANGS.map((l) => normalize(`docs/${l}/${p}.md`))), ['README.md', 'README.zh-CN.md']];
+const pairs = [...PAGES.map((p) => LANGS.map((l) => normalize(`docs/${l}/${p}.md`))), ['README.md', 'README.zh-CN.md'],
+  ...['SKILL.md', 'references/checklist.md'].map((f) => ['skill/claude-code-best-practices-en', 'skill/claude-code-best-practices'].map((d) => normalize(`${d}/${f}`)))];
 const shape = {
+  'list items': (p) => p.items,
+  'table rows': (p) => p.rows,
+  numbers: (p) => [...p.numbers].sort().join(' '),
   headings: (p) => p.headings.map((h) => h.depth).join(),
   'outside links': (p) => p.links.filter((l) => /^https?:/.test(l)).sort().join('\n'),
   'JSON and shell blocks': (p) => p.code.filter((c) => /^(json|bash)/.test(c.lang)).map((c) => c.text.replaceAll('claude-code-best-practices-en', 'claude-code-best-practices').replace(/^\s*#.*$/gm, '')).join('\n--\n'),

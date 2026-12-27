@@ -11,6 +11,7 @@ Goal: a setup that is just good enough. Claude knows what it can't see, can chec
 
 - Read before you write. Show the files and the diff, and wait for a yes. `apply` counts as a yes for project files only.
 - Ask separately before you change anything outside the repository, including `~/.claude/`.
+- The script masks keys it recognizes. If you still see a secret, don't repeat it; tell the user where it is.
 - Never read or print the contents of `.env`, key or credential files, or the `env` values in settings. Names are enough.
 - Merge into existing settings. Never replace the file or its hook arrays.
 - Never invent a command. Run it first.
@@ -21,7 +22,7 @@ Goal: a setup that is just good enough. Claude knows what it can't see, can chec
 - Default: audit, report, then fix what the user approves.
 - `quick`: report only.
 - `apply`: report, then fix project files without asking about each one.
-- `global`: review `~/.claude/` only.
+- `global`: review `~/.claude/` only. The script covers one repository, so read `CLAUDE.md`, `rules/`, `skills/`, `agents/` and the setting names there by hand.
 
 ## 1. Collect facts
 

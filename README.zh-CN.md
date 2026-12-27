@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-一份实用的 Claude Code 指南：该配置什么，哪些不用管，以及真实团队学到了什么。收录 14 个真实案例，包括失败的案例，每个结论都附有来源链接。
+一份实用的 Claude Code 指南：该配置什么，哪些不用管，以及真实团队学到了什么。收录 14 个真实案例，包括失败的案例，主要结论都附有来源链接。
 
 ## 阅读
 
@@ -33,21 +33,26 @@
 | [protect-paths.sh](templates/dot-claude/hooks/protect-paths.sh) | 禁止修改你指定的目录 |
 | [stop-check.sh](templates/dot-claude/hooks/stop-check.sh) | 检查不通过时，让 Claude 继续干活 |
 | [reviewer.md](templates/dot-claude/agents/reviewer.md) 和 [REVIEW.example.md](templates/REVIEW.example.md) | 只读审查者和它的规则 |
+| [api.md](templates/dot-claude/rules/api.md) | 只在处理 API 文件时加载的规则 |
+| [release](templates/dot-claude/skills/release/SKILL.md) | 示例 skill：打标签并推送发布，只有你能启动 |
+| [.worktreeinclude](templates/.worktreeinclude) | 把 `.env` 文件复制到新的 worktree |
 | [batch.sh](templates/scripts/batch.sh) | 对每个文件运行一次无人值守任务 |
 | [settings.sandbox.json](templates/user/settings.sandbox.json) 和 [settings.auto-mode.json](templates/user/settings.auto-mode.json) | 个人设置，写入 `~/.claude/settings.json` |
 
-把 `dot-claude/` 复制为 `.claude/`，并去掉文件名里的 `.example`。（在本仓库里改了名字，是为了避免你在这里工作时 Claude 把它们加载进来。）模板以 pnpm 和 TypeScript 为例，请换成你自己的命令。如果已有设置文件，请合并进去，不要整个替换。hook 需要 `bash` 和 `jq`。
+从 `dot-claude/` 里挑出需要的文件，复制到项目的 `.claude/`，并去掉文件名里的 `.example`。（在本仓库里改了名字，是为了避免你在这里工作时 Claude 把它们加载进来。）模板以 pnpm 和 TypeScript 为例，请换成你自己的命令。如果已有设置文件，请合并进去，不要整个替换。hook 需要 `bash` 和 `jq`。
 
 ## 让 Claude 审查你的配置
 
 审查 skill 会读取你的配置，最多报告七个问题并附上证据，在你同意之前不会做任何修改。选一种语言安装：
 
 ```bash
+git clone https://github.com/Dabendi/claude-code-best-practices-2027.git
+cd claude-code-best-practices-2027
 mkdir -p ~/.claude/skills
 cp -R skill/claude-code-best-practices ~/.claude/skills/
 ```
 
-然后在你的项目里运行：
+如果装过 2026 版，请先删除 `~/.claude/skills/` 里的旧目录，以免留下过时的文件。然后在你的项目里运行：
 
 ```text
 /claude-code-best-practices quick    # 只出报告

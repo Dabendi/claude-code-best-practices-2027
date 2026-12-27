@@ -2,7 +2,7 @@
 
 Claude Code works well without setup. Configure it when your project has something Claude can't see, a check it should pass, or a line it must not cross. This guide covers those three things first, then unattended runs, review, large repositories and cost.
 
-Every claim links to its source. Four labels tell you how far to trust one:
+The key claims link to their sources. Four labels tell you how far to trust each one:
 
 | Label | Meaning |
 |---|---|
@@ -89,7 +89,7 @@ It runs at the end of every turn, so give it a check that takes seconds. Three d
 
 - **Exit code 1 doesn't block.** Only exit code 2 or a JSON `"decision": "block"` sends Claude back to work.
 - **Exit code 2 has a gap on `Stop`.** If the hook prints nothing to stdout and its error text contains `No such file`, Claude Code assumes the hook script is missing and lets Claude finish. Failing tests often print that phrase, so the template returns JSON instead.
-- **The hook gives up after eight blocks in a row** with no tool call between them. That stops an impossible check from looping forever.
+- **Set your own limit.** Claude Code overrides the hook after eight blocks in a row, but every tool call resets that count, so an impossible check can still loop. The template stops blocking after three failed rounds and tells you.
 
 ### Passing tests is not the finish line
 
@@ -99,11 +99,11 @@ Tests are the start of verification. Several teams learned this the hard way:
 - Maintainers judged that roughly half of the AI pull requests that passed a benchmark's tests would not have been merged (**Independent**: [METR](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/); older models, and the agents couldn't respond to feedback).
 - Spotify's agents took shortcuts such as commenting out failing tests (**Independent** report of a Spotify talk: [InfoQ](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/)).
 
-So add checks Claude can't argue with:
+So add checks that are hard to fool:
 
 1. **Compare with something real**: the old system, recorded traffic, or a reference implementation.
 2. **Run the app.** `/verify` has Claude build it, use it and look at the result.
-3. **Protect the check.** A change should not be able to edit the test script, CI file or review rules that judge it. Put those files under CODEOWNERS (**Anthropic**: [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)).
+3. **Protect the check.** A change should not be able to edit the test script, CI file or review rules that judge it. (**Anthropic**: [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)). Put those files under CODEOWNERS.
 4. **Test the check itself.** Break something on purpose and confirm that it fails.
 5. **Stop after three failed rounds.** Bring in a person instead of trying a fourth time.
 
@@ -120,7 +120,7 @@ Claude reads code well. Before you write something down, ask two questions: coul
 
 ### Keep CLAUDE.md short, for the right reason
 
-The docs recommend fewer than 200 lines (**Docs**: [memory](https://code.claude.com/docs/en/memory)). A common explanation is that Claude ignores long files. The evidence for that is weak:
+The docs recommend fewer than 200 lines and say that longer files reduce adherence (**Docs**: [memory](https://code.claude.com/docs/en/memory)). The independent evidence we found doesn't show that effect:
 
 - Across 1,650 Claude Code sessions, file size between 25 and 500 lines had no detectable effect on rule-following. Compliance did fall as a session went on (**Independent**: [McMillan 2026](https://arxiv.org/abs/2605.10039); it tested one simple rule).
 - In a benchmark of several agents, context files didn't raise success rates significantly, and they raised cost by over 20% on average. Files written by an LLM did worse than files written by developers (**Independent**: [Gloaguen et al., v3](https://arxiv.org/html/2602.11988v3); older models).
@@ -144,7 +144,7 @@ A complete `CLAUDE.md` can be this small:
 
 ### If you already have AGENTS.md
 
-Claude Code now reads `AGENTS.md` by itself, but only while there is no `CLAUDE.md` or `CLAUDE.local.md` in the same folder or above it. Adding even a personal `CLAUDE.local.md` silently switches that off (**Docs**: [AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)). To use both, import one from the other:
+Claude Code now reads `AGENTS.md` by itself, but only while there is no `CLAUDE.md` or `CLAUDE.local.md` in the folder you start in or above it. Adding even a personal `CLAUDE.local.md` silently switches that off (**Docs**: [AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)). To use both, import `AGENTS.md` from your `CLAUDE.md`:
 
 ```markdown
 @AGENTS.md
@@ -171,7 +171,7 @@ For outside systems, prefer a command-line tool such as `gh`. Use MCP when there
 
 ## Enforce the few hard rules
 
-A written rule can be known and still broken. One user's memory file forbade global deletes; Claude ran one anyway and removed about 40 worktrees (**One report**: [issue 49102](https://github.com/anthropics/claude-code/issues/49102)). If a rule has no exceptions, don't leave it to the model.
+A written rule can be known and still broken. One user's memory file forbade global deletes; Claude ran one anyway and removed about 40 worktrees, their repository and about 40 other projects (**One report**: [issue 49102](https://github.com/anthropics/claude-code/issues/49102)). If a rule has no exceptions, don't leave it to the model.
 
 | You want | Use |
 |---|---|
@@ -225,7 +225,7 @@ Hooks **fail open**. If a guard crashes, times out or exits with code 1, the act
 }
 ```
 
-This hook sees Claude's edit tools, not files changed by a shell command, which is why the deny rule above repeats the path. `prompt` and `agent` hooks ask another model, so they are advice too.
+This hook sees Claude's edit tools, not files changed by a shell command. The deny rule above also covers common shell edits such as `sed -i`, but a script can still get past both, so check protected folders in CI too. `prompt` and `agent` hooks ask another model, so they are advice too.
 
 Keep the enforced set small. Every rule misfires sometimes and someone has to maintain it. If you wrote a hook for a preference, move it back to `CLAUDE.md`.
 
@@ -237,7 +237,7 @@ New terminal and VS Code sessions start in auto mode: a classifier model checks 
 
 Approving every command yourself is weaker than it feels. In a study of 1,053 paid testers, people caught 13.6% of planted dangerous commands and auto mode blocked 89% (**Anthropic**: [auto mode study](https://claude.com/resources/articles/auto-mode-default-in-claude-code); the testers weren't working on their own code). Spend your attention on plans and diffs instead.
 
-Auto mode still misses things. In one report it allowed an `rm -rf "$HOME"` that deleted 57,235 files, after Claude had wrongly said that the real home folder was restored (**One report**: [issue 93099](https://github.com/anthropics/claude-code/issues/93099)). So add layers:
+Auto mode still misses things. In one report, Claude tested with a temporary `HOME`, switched back to the real one, then ran `rm -rf "$HOME"` to clean up. It deleted 57,235 files (**One report**: [issue 93099](https://github.com/anthropics/claude-code/issues/93099); the report also lists the Accept Edits mode). So add layers:
 
 | Layer | Stops | Doesn't stop |
 |---|---|---|
@@ -248,7 +248,7 @@ Auto mode still misses things. In one report it allowed an `rm -rf "$HOME"` that
 | Scoped credentials | Damage to systems Claude has no key for | Damage within the key's scope |
 | Backups and branch protection | Permanent loss | The incident itself |
 
-The docs say plainly that Bash sandboxing "isn't a security boundary" (**Docs**: [sandboxing](https://code.claude.com/docs/en/sandboxing)). It is still worth turning on. These user settings stop commands from running unsandboxed when the sandbox fails to start:
+The docs say plainly that Bash sandboxing "isn't a security boundary" (**Docs**: [sandboxing](https://code.claude.com/docs/en/sandboxing)). It is still worth turning on. With these user settings, Claude Code refuses to start without the sandbox, and a blocked command can't be retried outside it:
 
 ```json
 {
@@ -266,9 +266,9 @@ One team lost its production database, network and automated snapshots when Clau
 
 ### Treat repository config as code that runs
 
-- **A cloned repository can carry hooks, MCP servers and settings.** Earlier flaws ran them before the trust prompt (**Independent**: [Check Point](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/)). Read `.claude/` and `.mcp.json` before you trust a folder.
+- **A cloned repository can carry hooks, MCP servers and settings.** Earlier flaws could start MCP servers or leak an API key before you answered the trust prompt (**Independent**: [Check Point](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/)). Read `.claude/` and `.mcp.json` before you trust a folder.
 - **`claude -p` shows no trust prompt**, and project hooks do run. For code you didn't write, use `--bare` inside a container.
-- **Malware uses hooks too.** An npm worm wrote a `SessionStart` hook into `.claude/settings.json`; removing the package didn't remove the hook (**Independent**: [Sonar](https://www.sonarsource.com/blog/mini-shai-hulud-targets-ai-coding-agents/)).
+- **Malware uses hooks too.** An npm worm wrote a `SessionStart` hook into `.claude/settings.json`, so it could run again in every new session (**Independent**: [Sonar](https://www.sonarsource.com/blog/mini-shai-hulud-targets-ai-coding-agents/)).
 - **Update.** The official list has [36 advisories](https://github.com/anthropics/claude-code/security/advisories), and the newest CLI fix it names is in 2.1.260. Organizations can set `requiredMinimumVersion`.
 - **Install few skills and plugins.** A study of 98,380 public skills confirmed 157 malicious ones (**Independent**: [USENIX Security 2026](https://arxiv.org/abs/2602.06547)). That is about 1 in 600, so check who wrote a skill before you install it.
 
@@ -296,7 +296,7 @@ Watch the first minute. It saves more than any configuration.
 
 - **Start with an interview when the task is vague.** Try "Interview me until you could write the spec, then write it to SPEC.md." Then build from the spec in a new session.
 - **Say how much you want.** Claude tends to build the smallest thing that fits. If you want empty states, errors and keyboard support, say so.
-- **Give the goal and the check, not the steps.** In an Anthropic test, forced double-checking added about 23% cost and forced delegation about 55%, with no better results (**Anthropic**: [unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/); 44 support tickets, not coding).
+- **Give the goal and the check, not the steps.** In an Anthropic test, forced double-checking added about 23% cost with no gain, and forced delegation added about 55% (**Anthropic**: [unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/); a toy benchmark of 44 support tickets, not coding).
 - **Don't use `/rewind` as a backup.** It doesn't restore most files changed by shell commands or subagents. Commit often.
 - **Expect compaction at around 400,000 tokens**, even on models with a 1M window. Something you only said in chat can get lost, so write lasting rules down (**Docs**: [model config](https://code.claude.com/docs/en/model-config)).
 
@@ -322,7 +322,7 @@ What the flags really do (**Docs**: [headless](https://code.claude.com/docs/en/h
 
 - **`--allowedTools` approves tools in advance; it doesn't limit them.** `--tools` limits which built-in tools exist.
 - **`--bare` skips hooks, skills, subagents, MCP servers and `CLAUDE.md`**, so runs behave the same everywhere. A `Stop` hook can't protect a bare run, so check the result in your script. It needs an API key or cloud credentials.
-- **`--max-budget-usd` is checked after each response**, so a run can go slightly over.
+- **`--max-budget-usd` is checked after each response**, so a run can go over by one response, plus whatever running subagents spend.
 - **`--permission-mode auto --permission-prompts none`** is the choice for open-ended jobs: anything that would ask is refused.
 
 Try three items, fix the prompt, then run the rest. [batch.sh](../../templates/scripts/batch.sh) does this for a list of files and reports each failure.
@@ -342,9 +342,9 @@ For repeated work, use `/loop` in an open session and `/schedule` for cloud runs
 | A large audit with cross-checking | A dynamic workflow (**Docs**: [workflows](https://code.claude.com/docs/en/workflows)) |
 
 - **More agents cost more and don't think better.** In one small test, three subagents cost 2.55 times as much for the same result (**Independent**: [cost test](https://devtoolpicks.com/blog/what-burns-your-claude-code-limit); one or two runs per setting).
-- **Give each writer its own checkout.** On the Bun port, agents sharing a checkout overwrote each other's work with `git stash` and `git reset` within minutes (**Anthropic**: [Bun](https://bun.com/blog/bun-in-rust.md)).
+- **Give each writer its own checkout.** On the Bun port, agents sharing a checkout overwrote each other's work with `git stash` and `git reset` within minutes. Bun banned those commands and split 64 agents over four worktrees (**Anthropic**: [Bun](https://bun.com/blog/bun-in-rust.md)). With a few agents, one worktree each is simpler.
 - **A worktree isn't a backup or a sandbox.** Push work you care about.
-- **Expect to handle about four sessions.** Two engineers who described running several at once put the number at four or five (**Independent**: [migration](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92), [incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)).
+- **Expect to handle about four sessions.** One engineer put his practical limit there; another team ran four or five each, and up to seven at a peak (**Independent**: [migration](https://dev.to/aws-builders/the-setup-is-the-strategy-how-i-orchestrated-a-product-migration-with-claude-code-b92), [incident.io](https://incident.io/blog/shipping-faster-with-claude-code-and-git-worktrees)).
 
 Limit a reviewer with configuration, not a request. The `tools` line below means it can't edit anything:
 
@@ -368,7 +368,7 @@ When code gets cheaper, the queue moves to review and CI. Spotify says so direct
 - **The person who prompted the change owns it.**
 - **Keep pull requests small**, and pair every speed number with a quality number such as reverts or incidents.
 
-`/ship` commits, pushes, opens the pull request, reviews it and works on the feedback; you merge. Check `git status` first, because it stages everything (**Docs**: [ship](https://code.claude.com/docs/en/ship-command)).
+`/ship` commits, pushes, opens the pull request, reviews it and works on the feedback; you merge. Check `git status` first, because it can commit all your changes. In the terminal it also pushes **without triggering your `ask` rule** for `git push`. In a public repository, commit to a branch yourself first (**Docs**: [ship](https://code.claude.com/docs/en/ship-command)).
 
 ## Large repositories and teams
 
@@ -379,14 +379,14 @@ When code gets cheaper, the queue moves to review and CI. Spotify says so direct
 - **Hide generated and vendored code** with `Read` deny rules, and use `worktree.sparsePaths` for large trees (**Docs**: [large codebases](https://code.claude.com/docs/en/large-codebases)).
 - **Name one owner** for settings, plugins and `CLAUDE.md`. Review them every three to six months and after each major model release.
 
-For a rollout, copy the order Trail of Bits used: one supported tool, a written policy with the reasons, safe defaults on every machine, a curated plugin marketplace, then hands-on training (**Independent**: [Trail of Bits](https://tldrsec.com/p/how-we-made-trail-of-bits-ai-native-so-far)).
+For a rollout, borrow Trail of Bits' recipe: one supported tool, a written policy with the reasons, a skill ladder, short hands-on sprints, a curated plugin marketplace, and safe defaults on every machine (**Independent**: [Trail of Bits](https://tldrsec.com/p/how-we-made-trail-of-bits-ai-native-so-far)).
 
 ## Control cost
 
-Run `/usage` first. It shows which skills, subagents and servers use the most.
+Run `/usage` first. On a subscription, it shows which skills, subagents and servers use the most.
 
 - **Clear between tasks.** Every request sends the whole conversation again.
-- **Don't leave a big session idle.** The prompt cache lasts about an hour on a subscription and five minutes on an API key. After that, the next message pays full price for the history (**Docs**: [prompt caching](https://code.claude.com/docs/en/prompt-caching)).
+- **Don't leave a big session idle.** The prompt cache lasts about an hour within a subscription's included usage, and five minutes on an API key, on usage credits and in subagents. After that, the next message pays full price for the history (**Docs**: [prompt caching](https://code.claude.com/docs/en/prompt-caching)).
 - **Don't switch models mid-session.** That drops the cache. Use a subagent for the other model.
 - **Give simple jobs to a small model** with `model: haiku` in the subagent's file.
 
@@ -417,7 +417,7 @@ Most plans now default to Opus 5.6, and Enterprise stays on Opus 5.5 until an ad
 | Quoting "AI makes developers 19% slower" | METR's follow-up leans the other way, and METR calls that data unreliable ([February 2026](https://metr.org/blog/2026-02-24-uplift-update/)) |
 | Keeping every rule you ever added | Remove one, measure, repeat. Run `/doctor prompt-audit` after each model change |
 
-Spotify is a good example of the last row. It added a model that judged every agent change, praised it, and removed it months later because better models no longer needed it.
+Spotify is a good example of the last row. It added a model that judged every agent change, praised it, and removed it months later: it blocked valid changes, and better models needed it less.
 
 ## Check these again in 2027
 

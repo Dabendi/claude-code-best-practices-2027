@@ -9,14 +9,41 @@
 set -u
 
 [ "$#" -gt 0 ] || { echo "stop-check.sh: no command given" >&2; exit 1; }
-cat >/dev/null # the hook input isn't needed
+input=$(cat)
+
+# Give up after this many failed rounds in a row, so an impossible check can't
+# loop. Claude Code has its own cap, but any tool call resets it.
+max_rounds=3
+session=$(printf '%s' "$input" | sed -nE 's/.*"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)".*/\1/p' | head -n 1)
+rounds_file="${TMPDIR:-/tmp}/claude-stop-check-$(id -u)-${session:-none}"
 
 if output=$("$@" 2>&1); then
+  rm -f "$rounds_file"
   exit 0
 else
   status=$?
 fi
 
-tail=$(printf '%s\n' "$output" | tail -n 60)
-jq -n --arg cmd "$*" --arg status "$status" --arg out "$tail" \
-  '{decision: "block", reason: "`\($cmd)` failed with exit code \($status). Fix it before you stop.\n\n\($out)"}'
+# "stop_hook_active" is true while Claude is working because of an earlier block.
+rounds=0
+if grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*true' <<<"$input"; then
+  rounds=$(cat "$rounds_file" 2>/dev/null) || rounds=0
+  case "$rounds" in '' | *[!0-9]*) rounds=0 ;; esac
+fi
+if [ "$rounds" -ge "$max_rounds" ]; then
+  rm -f "$rounds_file"
+  printf '{"systemMessage":"The Stop check still fails after %s rounds, so Claude was allowed to stop. Please look at it yourself."}\n' "$max_rounds"
+  exit 0
+fi
+echo $((rounds + 1)) >"$rounds_file"
+
+# Without jq, still block, with a fixed message.
+command -v jq >/dev/null 2>&1 || {
+  printf '{"decision":"block","reason":"The Stop check failed with exit code %s. Run it yourself to see why. (Install jq to get its output here.)"}\n' "$status"
+  exit 0
+}
+# Pipe the output instead of passing it as an argument: one huge line would
+# exceed the system limit and the hook would fail without blocking.
+printf '%s\n' "$output" | tail -n 60 | tail -c 8000 |
+  jq -Rs --arg cmd "$*" --arg status "$status" \
+    '{decision: "block", reason: "`\($cmd)` failed with exit code \($status). Fix it before you stop.\n\n\(.)"}'

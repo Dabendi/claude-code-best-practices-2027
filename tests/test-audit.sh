@@ -17,6 +17,14 @@ printf -- '---\npaths:\n  - "lib/**"\n---\n- b\n' >.claude/rules/team/nested.md
 printf -- '- c\n' >.claude/rules/global.md
 echo '{"permissions":{"ask":["Bash(git push *)"],"deny":["Read(.env)"]},"env":{"KEY":"do-not-print-me"},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"x"}]}]}}' >.claude/settings.json
 echo 'claude -p "fix it"' >ci/run.sh
+touch .env.example
+mkdir -p "packages/my api/.claude" && echo '{"permissions":{"deny":["Read(pkg-rule)"]}}' >"packages/my api/.claude/settings.json"
+echo '{"mcpServers":{"tracker":{"command":"x","env":{"API_TOKEN":"leak-mcp"}}}}' >.mcp.json
+cat >.claude/settings.local.json <<'J'
+{"permissions":{"allow":["Bash(STRIPE_KEY=leak-one curl x)","Bash(curl -H \"Authorization: Bearer leak-two\" x)","Bash(psql postgres://me:leak-three@db/x)","Bash(tool --api-key leak-four)","Bash(echo ghp_leakfive12345)"]}}
+J
+echo '{"scripts":{"deploy":"TOKEN=\"leak six\" ./deploy.sh","test":"vitest run"}}' >package.json
+echo 'ANTHROPIC_API_KEY=leak-seven claude -p "go"' >>ci/run.sh
 out=$(bash "$audit" 2>&1)
 
 has() { if grep -qF -- "$2" <<<"$out"; then echo "ok    $1"; else echo "FAIL  $1: missing '$2'"; fail=1; fi; }
@@ -31,10 +39,15 @@ has "prints ask rules"              "ask: Bash(git push *)"
 has "shows hooks that fail open"    "onFailure=unset"
 has "finds headless calls"          "ci/run.sh:1:"
 hasnt "never prints secret values"  "do-not-print-me"
+hasnt "masks keys in rules and scripts" "leak"
+has "keeps ordinary scripts"        "test: vitest run"
+has "reads package settings"        "Read(pkg-rule)"
+has "names MCP servers"             ".mcp.json: tracker"
+if sed -n "/^== sensitive/,/^== generated/p" <<<"$out" | grep -q "env.example"; then echo "FAIL  lists .env.example as sensitive"; fail=1; else echo "ok    skips example env files"; fi
 printf '@AGENTS.md\n' >CLAUDE.md
 out=$(bash "$audit" 2>&1)
 hasnt "import clears the warning"   "AGENTS.md is not imported"
-if [ -z "$(git -C "$tmp" status --porcelain | grep -vE '\?\? (\.claude/|\.claudeignore|\.env|AGENTS\.md|CLAUDE\.md|ci/)')" ]; then echo "ok    changes nothing"; else echo "FAIL  wrote files"; fail=1; fi
+if [ -z "$(git -C "$tmp" status --porcelain | grep -vE '\?\? "?(\.claude/|\.claudeignore|\.env|\.mcp\.json|AGENTS\.md|CLAUDE\.md|ci/|package)')" ]; then echo "ok    changes nothing"; else echo "FAIL  wrote files"; fail=1; fi
 cmp -s "$audit" "$root/skill/claude-code-best-practices/scripts/audit.sh" && echo "ok    both skills ship the same script" || { echo "FAIL  audit.sh copies differ"; fail=1; }
 for skill in claude-code-best-practices claude-code-best-practices-en; do
   if diff -rq -x .DS_Store "$root/templates" "$root/skill/$skill/assets" >/dev/null; then echo "ok    $skill ships the current templates"

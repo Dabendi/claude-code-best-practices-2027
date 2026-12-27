@@ -6,8 +6,28 @@ set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$root" 2>/dev/null || exit 1
 
+# Saved permission rules, npm scripts and CI files can hold real keys, so every
+# line of output goes through this filter.
+redact() {
+  local name='[A-Za-z0-9_-]*([Kk][Ee][Yy]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss]?)[A-Za-z0-9_-]*'
+  local value="(\"[^\"]*\"|'[^']*'|[^[:space:]\"']+)"
+  sed -E \
+    -e "s/($name)(=|: ?)$value/\\1\\3***/g" \
+    -e "s/(--$name) $value/\\1 ***/g" \
+    -e 's/([Bb]earer|[Bb]asic) [^[:space:]"]+/\1 ***/g' \
+    -e 's#://[^/@[:space:]]+@#://***@#g' \
+    -e 's/(sk-|sk_|pk_|rk_|gh[a-z]_|github_pat_|glpat-|xox[a-z]-|AKIA)[A-Za-z0-9_-]{6,}/***/g'
+}
+
+main() {
 say() { printf '\n== %s ==\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# Packages in a monorepo can have their own settings; root settings don't reach them.
+settings_files() {
+  find . -maxdepth 5 \( -name .git -o -name node_modules \) -prune -o \
+    -path '*/.claude/settings*.json' -type f -print 2>/dev/null | sed 's#^\./##' | sort
+}
 
 say "repo"
 printf 'root: %s\n' "$root"
@@ -44,7 +64,7 @@ say ".claude files"
 find .claude -maxdepth 4 -type f 2>/dev/null | sort || true
 
 say "settings keys and rules"
-for f in .claude/settings.json .claude/settings.local.json; do
+settings_files | while IFS= read -r f; do
   [ -f "$f" ] || continue
   echo "--- $f"
   if have jq && jq -e . "$f" >/dev/null 2>&1; then
@@ -66,7 +86,7 @@ for f in .claude/settings.json .claude/settings.local.json; do
 done
 
 say "hook matchers"
-for f in .claude/settings.json .claude/settings.local.json; do
+settings_files | while IFS= read -r f; do
   [ -f "$f" ] || continue
   have jq || break
   jq -r --arg f "$f" '
@@ -77,6 +97,13 @@ for f in .claude/settings.json .claude/settings.local.json; do
     (.hooks // [])[] |
     "\($f)  \($event)  matcher=\($matcher)  type=\(.type // "?")  onFailure=\(.onFailure // "unset")"
   ' "$f" 2>/dev/null || true
+done
+
+say "project MCP servers (names only)"
+find . -maxdepth 5 \( -name .git -o -name node_modules \) -prune -o -name .mcp.json -type f -print 2>/dev/null |
+while IFS= read -r f; do
+  printf '%s: ' "$f"
+  jq -r '(.mcpServers // {}) | keys | join(", ")' "$f" 2>/dev/null || echo "INVALID JSON or jq missing"
 done
 
 say "rules and paths"
@@ -122,14 +149,14 @@ say "ci"
 find .github/workflows -maxdepth 1 -type f 2>/dev/null | sort || true
 
 say "headless claude calls"
-grep -rnE --include='*.sh' --include='*.yml' --include='*.yaml' --include='Makefile' --include='package.json' \
-  --exclude-dir=node_modules --exclude-dir=.git 'claude( [^|;&]*)? (-p|--print)( |$)' . 2>/dev/null |
+grep -rnoE --include='*.sh' --include='*.yml' --include='*.yaml' --include='Makefile' --include='package.json' \
+  --exclude-dir=node_modules --exclude-dir=.git 'claude( [^|;&]*)? (-p|--print)( .*|$)' . 2>/dev/null |
   cut -c1-200 | head -20 || true
 
 say "sensitive paths (names only, contents not read)"
 find . -maxdepth 4 \( -path './.git' -o -path '*/node_modules' \) -prune -o \
   \( -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' \
-     -o -name 'secrets' -o -name 'secrets.*' \) -print 2>/dev/null | head -30
+     -o -name 'secrets' -o -name 'secrets.*' \) ! -name '*.example' ! -name '*.sample' ! -name '*.template' -print 2>/dev/null | head -30
 
 say "generated / noisy dirs"
 for d in dist build out target coverage .next .nuxt vendor src/gen gen; do
@@ -138,3 +165,6 @@ done
 
 say "recent commits"
 git log --oneline -5 2>/dev/null || true
+}
+
+main | redact

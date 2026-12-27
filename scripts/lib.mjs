@@ -23,11 +23,16 @@ export const plain = (tokens) =>
 
 export function inspect(markdown) {
   const headings = [], links = [], code = [];
+  let items = 0, rows = 0;
   const slug = slugger();
   marked.walkTokens(marked.lexer(markdown), (t) => {
     if (t.type === 'heading') headings.push({ depth: t.depth, text: plain(t.tokens), id: slug(plain(t.tokens)) });
     if (t.type === 'link' || t.type === 'image') links.push(t.href);
+    if (t.type === 'list_item') items++;
+    if (t.type === 'table') rows += t.rows.length;
     if (t.type === 'code') code.push({ lang: t.lang ?? '', text: t.text });
   });
-  return { headings, links, code };
+  // Percentages and numbers with thousands separators read the same in both languages.
+  const numbers = markdown.match(/\d+(\.\d+)?%|\d{1,3}(,\d{3})+/g) ?? [];
+  return { headings, links, code, items, rows, numbers };
 }

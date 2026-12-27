@@ -7,10 +7,14 @@ set -euo pipefail
 
 list=${1:?usage: batch.sh FILE_LIST PROMPT}
 prompt=${2:?usage: batch.sh FILE_LIST PROMPT}
+[ -r "$list" ] || { echo "can't read $list" >&2; exit 1; }
+# Newer bash treats & in a replacement as "the matched text".
+shopt -u patsub_replacement 2>/dev/null || true
 schema='{"type":"object","properties":{"ok":{"type":"boolean"},"summary":{"type":"string"}},"required":["ok","summary"]}'
 failed=0
 
 while IFS= read -r file || [ -n "$file" ]; do
+  file=${file%$'\r'}
   [ -n "$file" ] || continue
   if result=$(claude --bare -p "${prompt//\{\}/$file}" \
       --allowedTools "Read,Edit,Bash(git add *),Bash(git commit *)" \

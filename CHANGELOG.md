@@ -12,11 +12,11 @@ The 2026 edition was wrong or out of date on these points:
 - **The Stop hook could let failing tests through.** Exit code 2 doesn't block when the output contains `No such file` and stdout is empty. The template now returns JSON.
 - **The migrations hook failed open.** It allowed the edit when it couldn't read its input.
 - **`--bare` also turns off hooks and subagents**, so it can't be combined with a Stop hook.
-- **`--allowedTools` approves tools; it doesn't restrict them.** `--max-budget-usd` can be overshot slightly.
+- **`--allowedTools` approves tools; it doesn't restrict them.** `--max-budget-usd` can be overshot by one response plus running subagents.
 - **Subagents nest three levels by default**, not five.
 - **Rules with `paths:` don't survive compaction.** They return when a matching file is touched.
 - **Ignore files don't hide code from Claude.** Use `Read` deny rules.
-- **"Long files get ignored" isn't well supported.** The guide now argues for short files on cost and upkeep.
+- **`CLAUDE.md` length.** The docs say long files reduce adherence, but independent tests didn't show it. The guide now argues for short files on cost and upkeep.
 - **Default models**, and auto mode as the default start.
 
 ### Added
@@ -31,7 +31,7 @@ The 2026 edition was wrong or out of date on these points:
 ### Changed
 
 - The guide is now Markdown, in English and Chinese. Both PDFs are built from it.
-- `audit.sh` reads comma-separated `paths:`, rules in subfolders, `ask` rules and headless calls.
+- `audit.sh` reads comma-separated `paths:`, rules in subfolders, `ask` rules, package settings, MCP server names and headless calls. It masks keys and tokens in everything it prints.
 
 ### Removed
 

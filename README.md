@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A practical guide to Claude Code: what to configure, what to leave alone, and what real teams learned. It covers 14 real cases, failures included, and links every claim to its source.
+A practical guide to Claude Code: what to configure, what to leave alone, and what real teams learned. It covers 14 real cases, failures included, and links its key claims to their sources.
 
 ## Read it
 
@@ -33,21 +33,26 @@ A practical guide to Claude Code: what to configure, what to leave alone, and wh
 | [protect-paths.sh](templates/dot-claude/hooks/protect-paths.sh) | Blocks edits to folders you choose |
 | [stop-check.sh](templates/dot-claude/hooks/stop-check.sh) | Sends Claude back to work while a check fails |
 | [reviewer.md](templates/dot-claude/agents/reviewer.md) and [REVIEW.example.md](templates/REVIEW.example.md) | A read-only reviewer and its rules |
+| [api.md](templates/dot-claude/rules/api.md) | A rule that loads only for API files |
+| [release](templates/dot-claude/skills/release/SKILL.md) | An example skill that tags and pushes a release. Only you can start it |
+| [.worktreeinclude](templates/.worktreeinclude) | Copies your `.env` files into new worktrees |
 | [batch.sh](templates/scripts/batch.sh) | Runs one headless job per file |
 | [settings.sandbox.json](templates/user/settings.sandbox.json) and [settings.auto-mode.json](templates/user/settings.auto-mode.json) | Personal settings for `~/.claude/settings.json` |
 
-Copy `dot-claude/` to `.claude/` and drop `.example` from the file names. (They are renamed here so that Claude doesn't load them while you work on this repository.) They assume pnpm and TypeScript, so change the commands to yours. If you already have a settings file, merge into it instead of replacing it. The hooks need `bash` and `jq`.
+Copy the files you want from `dot-claude/` into your project's `.claude/`, and drop `.example` from the file names. (They are renamed here so that Claude doesn't load them while you work on this repository.) They assume pnpm and TypeScript, so change the commands to yours. If you already have a settings file, merge into it instead of replacing it. The hooks need `bash` and `jq`.
 
 ## Let Claude review your setup
 
 The audit skill reads your configuration, reports up to seven findings with evidence, and changes nothing until you agree. Install one language:
 
 ```bash
+git clone https://github.com/Dabendi/claude-code-best-practices-2027.git
+cd claude-code-best-practices-2027
 mkdir -p ~/.claude/skills
 cp -R skill/claude-code-best-practices-en ~/.claude/skills/
 ```
 
-Then, in your project:
+If you installed the 2026 version, delete its folder in `~/.claude/skills/` first, so its outdated files don't stay behind. Then, in your project:
 
 ```text
 /claude-code-best-practices-en quick    # report only

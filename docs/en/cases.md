@@ -20,7 +20,9 @@ Bun moved about 535,000 lines from Zig to Rust. Up to 64 Claudes worked at once,
 
 It still introduced 19 known regressions, since fixed, although the test suite passed. Zig's creator called the result [unreviewed slop](https://www.theregister.com/devops/2026/07/14/zig-creator-calls-buns-claude-rust-rewrite-unreviewed-slop/5270743).
 
-**Copy this:** a rulebook, a trial run, and one checkout per agent. **Don't assume:** that a green test suite means no regressions.
+At first, agents in one checkout overwrote each other's work, so the team banned `git stash` and `git reset` and split them over four worktrees.
+
+**Copy this:** a rulebook, a trial run, and clear rules for agents that share a checkout. **Don't assume:** that a green test suite means no regressions.
 
 ### Trail of Bits: roll out to skeptics
 
@@ -32,9 +34,9 @@ Only about 5% of the company was on board at the start. They chose one tool, wro
 
 ### Spotify: checks first, then volume
 
-**Anthropic customer** · 2,900 engineers · [December 2025](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3) · [March 2026](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/) · [September 2026](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)
+**Anthropic customer** · [2,900 engineers](https://claude.com/customers/spotify-boris-office-hours) · [December 2025](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3) · [March 2026](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/) · [September 2026](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)
 
-Spotify's background agent must pass automatic checks, run from a `Stop` hook, before it can open a pull request. They rank failures: no pull request is minor, a failing one is worse, and one that passes CI but is wrong is the worst. In August 2026 they merged about 17,000 changes, up from 8,100 a year earlier. Complexity and pull request size are creeping up, and an automated dependency upgrade passed every check and still broke production.
+In Spotify's December 2025 setup, a background agent had to pass automatic checks, run from a `Stop` hook, before it could open a pull request. The checks later moved to a separate service. They rank failures: no pull request is minor, a failing one is worse, and one that passes CI but is wrong is the worst. In August 2026 they merged about 17,000 changes, up from 8,100 a year earlier. Complexity and pull request size are creeping up, and an automated dependency upgrade passed every check and still broke production. Their incident review didn't find AI-written code to be a major direct cause.
 
 **Copy this:** make "passes but wrong" the failure you design against.
 
@@ -84,7 +86,7 @@ The Terraform state was on another laptop. During cleanup Claude unpacked an old
 
 **One report each** · [September 2026](https://github.com/anthropics/claude-code/issues/93099) · [April 2026](https://github.com/anthropics/claude-code/issues/49102)
 
-In the first, Claude tested with a temporary `HOME`, wrongly said that the real one was restored, and ran `rm -rf "$HOME"` in auto mode. In the second, a wrong path removed about 40 worktrees and the repository behind them, although a memory file forbade such deletes.
+In the first, Claude tested with a temporary `HOME`, switched back to the real one, then ran `rm -rf "$HOME"` to clean up. In the second, a wrong path removed about 40 worktrees, the repository behind them and about 40 other projects, although a memory file forbade such deletes.
 
 **Prevent it:** run destructive tests in a container, never reuse `HOME` as a temporary variable, push your work, and keep backups.
 
@@ -92,7 +94,7 @@ In the first, Claude tested with a temporary `HOME`, wrongly said that the real 
 
 **Independent** · [April 2026](https://oddguan.com/blog/comment-and-control-prompt-injection-credential-theft-claude-code-gemini-cli-github-copilot/)
 
-Researchers put instructions in a pull request title. Claude Code Security Review ran them and posted the repository's API key. Gemini CLI and GitHub Copilot's agent fell for the same trick.
+Researchers put instructions in a pull request title. Claude Code Security Review ran them and posted the repository's API key. Gemini CLI and GitHub Copilot's agent fell for similar text hidden in issues and comments.
 
 **Prevent it:** keep untrusted text, secrets and tools out of the same job.
 
@@ -116,7 +118,7 @@ Scheduled `claude -p` jobs used an API key from the environment instead of the u
 
 **Anthropic** · [April 2026 postmortem](https://www.anthropic.com/research/april-23-postmortem)
 
-A lower default effort, a caching bug and one extra line in the system prompt overlapped, and users saw a vague drop in quality. The bug had passed reviews and tests.
+A lower default effort, a caching bug and one extra line in the system prompt hit different users at different times. Together they looked like a vague drop in quality. The bug had passed reviews and tests.
 
 **Copy this:** record the Claude Code version, model and effort with your results, and change one thing at a time.
 

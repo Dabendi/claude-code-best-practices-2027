@@ -42,7 +42,7 @@
 | [自动模式成为默认](https://claude.com/resources/articles/auto-mode-default-in-claude-code) | 2026 年 8 月 | 人会漏掉大多数危险命令 |
 | [Claude 5 的上下文工程](https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/) | 2026 年 7 月 | 新模型需要的说明更少 |
 | [我们如何使用 skill](https://claude.dev/blog/lessons-from-building-claude-code-how-we-use-skills/) | 2026 年 6 月 | “坑”和验证类 skill 最有用 |
-| [四月事故复盘](https://www.anthropic.com/research/april-23-postmortem) | 2026 年 4 月 | 改动叠加会掩盖原因 |
+| [四月事故复盘](https://www.anthropic.com/research/april-23-postmortem) | 2026 年 4 月 | 几个改动挨得太近，会掩盖原因 |
 | [Bun 的 Rust 移植](https://bun.com/blog/bun-in-rust.md) | 2026 年 | 最多 64 个 agent 的大型移植 |
 | [Optiver](https://claude.com/customers/optiver) | 未注明 | 先达到质量标准，再提速 |
 
@@ -54,6 +54,7 @@
 | [Ladybird](https://ladybird.org/posts/adopting-rust/) | 2026 年 2 月 | 输出逐字节一致的移植 |
 | [Spotify 谈反馈循环](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3) | 2025 年 12 月 | 通过检查才能创建 pull request |
 | [InfoQ 对 Spotify 演讲的报道](https://www.infoq.com/news/2026/03/spotify-honk-rewrite/) | 2026 年 3 月 | 评判模型被撤掉，审查成为瓶颈 |
+| [Spotify 访谈](https://claude.com/customers/spotify-boris-office-hours) | 未注明 | 规模与配置；由 Anthropic 发布 |
 | [Spotify 谈质量](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity) | 2026 年 9 月 | 数量上升后出了哪些问题 |
 | [InfoQ 对 Bun 的报道](https://www.infoq.com/news/2026/09/bun-ai-rewrite-zig-rust-4-months/) 和 [批评意见](https://www.theregister.com/devops/2026/07/14/zig-creator-calls-buns-claude-rust-rewrite-unreviewed-slop/5270743) | 2026 年 7–9 月 | Bun 故事的另一面 |
 | [openvpn-install](https://stanislas.blog/2025/12/claude-code-opus-open-source-maintenance/) | 2025 年 12 月 | 先写测试，再清积压 |
@@ -76,7 +77,7 @@
 
 | 来源 | 日期 | 发现 | 局限 |
 |---|---|---|---|
-| [Gloaguen 等，v3](https://arxiv.org/html/2602.11988v3) | 2026 年 9 月 | 上下文文件没有显著收益，成本高出 20% 以上 | 较旧的模型。第 1 版的说法比第 3 版能支持的更重 |
+| [Gloaguen 等，v3](https://arxiv.org/html/2602.11988v3) | 2026 年 9 月 | 上下文文件没有显著收益，成本高出 20% 以上 | 较旧的模型。第 1 版的结论比第 3 版所能支持的更强 |
 | [Lulla 等](https://arxiv.org/abs/2601.20404) | 2026 年 3 月 | `AGENTS.md` 缩短运行时间，减少输出 token | 10 个仓库；成本结论与上一行相反 |
 | [McMillan](https://arxiv.org/abs/2605.10039) | 2026 年 5 月 | 文件长度不影响规则遵守 | 一条简单规则，两个仓库 |
 | [SkillsBench](https://arxiv.org/abs/2602.12670) | 2026 年 6 月 | 精选 skill 让通过率提高 16.6 个百分点 | 基准测试任务 |
