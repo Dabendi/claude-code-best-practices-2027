@@ -21,11 +21,24 @@ fi
 
 say "instruction files"
 find . -maxdepth 4 \( -path './.git' -o -path '*/node_modules' \) -prune -o \
-  \( -name 'CLAUDE.md' -o -name 'CLAUDE.local.md' \) -print 2>/dev/null |
+  \( -name 'CLAUDE.md' -o -name 'CLAUDE.local.md' -o -name 'AGENTS.md' -o -name 'REVIEW.md' \) -print 2>/dev/null |
 while IFS= read -r f; do
   lines=$(wc -l < "$f" 2>/dev/null | tr -d ' ')
   printf '%6s lines  %s\n' "${lines:-?}" "$f"
 done
+# Claude reads AGENTS.md on its own only while no CLAUDE.md or CLAUDE.local.md exists.
+if [ -f AGENTS.md ]; then
+  shadow=""; imported=""
+  for f in CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do
+    [ -f "$f" ] || continue
+    shadow="$shadow $f"
+    { [ -L "$f" ] || grep -qE '@[^[:space:]]*AGENTS\.md' "$f"; } && imported=yes
+  done
+  if [ -n "$shadow" ] && [ -z "$imported" ]; then
+    echo "WARNING: AGENTS.md is not imported by$shadow, so Claude may not read it"
+  fi
+fi
+[ -f .claudeignore ] && echo "WARNING: .claudeignore has no effect; use Read deny rules"
 
 say ".claude files"
 find .claude -maxdepth 4 -type f 2>/dev/null | sort || true
@@ -41,8 +54,12 @@ for f in .claude/settings.json .claude/settings.local.json; do
     [ -n "$hooks" ] && printf 'hooks: %s\n' "$hooks"
     deny=$(jq -r '(.permissions.deny // []) | join("; ")' "$f")
     [ -n "$deny" ] && printf 'deny: %s\n' "$deny"
+    ask=$(jq -r '(.permissions.ask // []) | join("; ")' "$f")
+    [ -n "$ask" ] && printf 'ask: %s\n' "$ask"
     allow=$(jq -r '(.permissions.allow // []) | join("; ")' "$f")
     [ -n "$allow" ] && printf 'allow: %s\n' "$allow"
+    jq -r '(.permissions.defaultMode // empty) | "defaultMode: \(.)"' "$f"
+    jq -r '(.sandbox // empty) | "sandbox: \(tojson)"' "$f"
   else
     echo "INVALID JSON or jq missing"
   fi
@@ -56,22 +73,25 @@ for f in .claude/settings.json .claude/settings.local.json; do
     (.hooks // {}) | to_entries[] |
     .key as $event |
     (.value // [])[] |
-    "\($f)  \($event)  matcher=\(.matcher // "*")  handlers=\((.hooks // []) | length)"
+    (.matcher // "*") as $matcher |
+    (.hooks // [])[] |
+    "\($f)  \($event)  matcher=\($matcher)  type=\(.type // "?")  onFailure=\(.onFailure // "unset")"
   ' "$f" 2>/dev/null || true
 done
 
 say "rules and paths"
+# paths: may be a YAML list or one comma-separated string; rules load from subfolders too.
 if [ -d .claude/rules ]; then
-  for f in .claude/rules/*.md; do
-    [ -f "$f" ] || continue
-    printf '%s  ' "$f"
+  find -L .claude/rules -name '*.md' -type f 2>/dev/null | sort |
+  while IFS= read -r f; do
     paths=$(awk '
-      /^---[[:space:]]*$/ { n++; next }
-      n==1 && /^paths:/ { p=1; next }
-      n==1 && p && /^[[:space:]]*-/ { sub(/^[[:space:]]*-[[:space:]]*/, ""); gsub(/["\047]/, ""); printf "%s ", $0; next }
-      n>=2 { exit }
+      /^---[[:space:]]*$/ { n++; if (n == 2) exit; next }
+      n != 1 { exit }
+      /^paths:/ { p = 1; sub(/^paths:[[:space:]]*/, ""); gsub(/["\047\[\]]/, ""); if ($0 != "") printf "%s ", $0; next }
+      p && /^[[:space:]]*-/ { sub(/^[[:space:]]*-[[:space:]]*/, ""); gsub(/["\047]/, ""); printf "%s ", $0; next }
+      /^[^[:space:]]/ { p = 0 }
     ' "$f")
-    if [ -n "$paths" ]; then printf 'paths: %s\n' "$paths"; else echo "paths: (none - always on)"; fi
+    printf '%s  paths: %s\n' "$f" "${paths:-(none - always on)}"
   done
 fi
 
@@ -100,6 +120,11 @@ fi
 
 say "ci"
 find .github/workflows -maxdepth 1 -type f 2>/dev/null | sort || true
+
+say "headless claude calls"
+grep -rnE --include='*.sh' --include='*.yml' --include='*.yaml' --include='Makefile' --include='package.json' \
+  --exclude-dir=node_modules --exclude-dir=.git 'claude( [^|;&]*)? (-p|--print)( |$)' . 2>/dev/null |
+  cut -c1-200 | head -20 || true
 
 say "sensitive paths (names only, contents not read)"
 find . -maxdepth 4 \( -path './.git' -o -path '*/node_modules' \) -prune -o \

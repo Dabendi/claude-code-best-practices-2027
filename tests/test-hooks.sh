@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Behaviour tests for templates/.claude/hooks. Needs bash and jq.
+set -u
+cd "$(dirname "$0")/.."
+hooks=templates/.claude/hooks
+fail=0
+check() { # name, expected, actual
+  if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected '$2', got '$3'"; fail=1; fi
+}
+protect() { printf '%s' "$1" | bash "$hooks/protect-paths.sh" migrations src/gen >/dev/null 2>&1; echo $?; }
+edit() { jq -n --arg p "$1" '{tool_input:{file_path:$p}}'; }
+
+check "blocks a protected file"        2 "$(protect "$(edit /repo/migrations/001.sql)")"
+check "blocks a relative path"         2 "$(protect "$(edit migrations/001.sql)")"
+check "blocks a two-level directory"   2 "$(protect "$(edit /repo/src/gen/client.ts)")"
+check "blocks a different letter case" 2 "$(protect "$(edit /repo/Migrations/001.sql)")"
+check "blocks a Windows path"          2 "$(protect "$(edit 'C:\repo\migrations\001.sql')")"
+check "blocks a notebook"              2 "$(protect '{"tool_input":{"notebook_path":"/repo/src/gen/a.ipynb"}}')"
+check "allows another file"            0 "$(protect "$(edit /repo/src/app.ts)")"
+check "allows a similar name"          0 "$(protect "$(edit /repo/migrations-guide/a.md)")"
+check "blocks unreadable input"        2 "$(protect 'not json')"
+check "blocks empty input"             2 "$(protect '')"
+
+stop() { echo '{}' | bash "$hooks/stop-check.sh" "$@"; }
+check "passing check stays silent"     "" "$(stop true)"
+check "failing check blocks"           block "$(stop sh -c 'exit 3' | jq -r .decision)"
+check "reason carries the exit code"   true "$(stop sh -c 'exit 3' | jq '.reason | contains("exit code 3")')"
+check "ENOENT output still blocks"     block "$(stop sh -c 'echo "x: No such file or directory" >&2; exit 1' | jq -r .decision)"
+check "quotes in output stay valid"    true "$(stop sh -c 'echo "a \"b\" \\ c"; exit 1' | jq '.reason | contains("a \"b\"")')"
+check "missing command blocks"         block "$(stop no-such-command-xyz | jq -r .decision)"
+
+# batch.sh with a stand-in for the claude CLI: nothing is sent anywhere.
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+cat >"$tmp/claude" <<'S'
+#!/usr/bin/env bash
+case "$*" in
+  *good.ts*) echo '{"is_error":false,"structured_output":{"ok":true,"summary":"done"}}' ;;
+  *apierr.ts*) echo '{"is_error":true,"subtype":"success"}' ;;
+  *) echo '{"is_error":false,"structured_output":{"ok":false,"summary":"no"}}' ;;
+esac
+S
+chmod +x "$tmp/claude"
+printf 'good.ts\napierr.ts\nbad.ts' >"$tmp/files"
+out=$(PATH="$tmp:$PATH" bash templates/scripts/batch.sh "$tmp/files" "Migrate {}" 2>/dev/null); code=$?
+check "batch reports each file"        "OK good.ts FAIL apierr.ts FAIL bad.ts" "$(echo $out)"
+check "batch exits 1 on any failure"   1 "$code"
+
+exit "$fail"
